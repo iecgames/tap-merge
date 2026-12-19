@@ -11,12 +11,12 @@ else
     : "${CCB_TOOLS_DIR:=/home/ubuntu/Work}"
 fi
 
-if [ -z "$CCB_JAVA_HOME" ]; then
+if [ -z "${CCB_JAVA_HOME:-}" ]; then
     CCB_JAVA_HOME="$CCB_TOOLS_DIR/jdk-17.0.12"
     [ -d "$CCB_JAVA_HOME/Contents/Home" ] && CCB_JAVA_HOME="$CCB_JAVA_HOME/Contents/Home"
 fi
 # Fall back to a JDK already on the machine when the shared one is missing.
-if [ ! -x "$CCB_JAVA_HOME/bin/java" ] && [ -n "$JAVA_HOME" ]; then
+if [ ! -x "$CCB_JAVA_HOME/bin/java" ] && [ -n "${JAVA_HOME:-}" ]; then
     CCB_JAVA_HOME="$JAVA_HOME"
 fi
 
@@ -30,7 +30,7 @@ export ANDROID_HOME="$CCB_ANDROID_SDK"
 export ANDROID_SDK_ROOT="$CCB_ANDROID_SDK"
 
 # Where the outputs go, same names as the Unity pipeline.
-BUILD_FOLDER="$CI_PROJECT_DIR/Builds/Android"
+BUILD_FOLDER="${CI_PROJECT_DIR:?CI_PROJECT_DIR not set}/Builds/Android"
 : "${BUILD_NAME:=AndroidBuild}"
 export BUILD_FOLDER BUILD_NAME
 
@@ -63,7 +63,7 @@ export APP_NAME_RAW APP_BUNDLE_ID
 
 # Discord channel and platform for this branch, from the BUILD_CONFIG org/repo variable.
 branch_config() {
-    echo "$BUILD_CONFIG" | jq --arg b "$CI_COMMIT_BRANCH" -c ".[] | select(.branchName == \$b) | .$1" 2>/dev/null | head -1
+    echo "${BUILD_CONFIG:-[]}" | jq --arg b "$CI_COMMIT_BRANCH" -c ".[] | select(.branchName == \$b) | .$1" 2>/dev/null | head -1
 }
 
 CCB_NOTIFY_URL=https://us-central1-unity-dev-2023-08-14.cloudfunctions.net/ccb-discord-notification
