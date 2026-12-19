@@ -107,7 +107,7 @@ private fun MergeHeader() {
             Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     game.goals().forEachIndexed { c, g ->
-                        Box(Modifier.size(35.dp).anchor(b, Anchor.GoalIcon(c)).clickable { game.goalTip(c) }) {
+                        Box(Modifier.size(35.dp).anchor(b, Anchor.GoalIcon(c)).tap { game.goalTip(c) }) {
                             Art(g.art, Modifier.fillMaxSize(), grayscale = g.lock, alpha = if (g.lock) .45f else 1f)
                             if (g.done) {
                                 Box(
@@ -126,7 +126,7 @@ private fun MergeHeader() {
             }
         }
         Chunky(
-            Modifier.size(44.dp).clickable { game.closeMerge() }, shape = CircleShape,
+            Modifier.size(44.dp).tap { game.closeMerge() }, shape = CircleShape,
             brush = Brush.verticalGradient(listOf(Color(0xFFFF8A8A), Color(0xFFE33B3B))), shadow = Color(0xFF8E1E1E), shadowY = 3.dp,
         ) { BasicText("✕", style = txt(22.sp, color = Color.White)) }
     }
@@ -264,11 +264,11 @@ private fun Tile(t: Int, cell: Int, anim: CellAnim?, selected: Boolean, lifted: 
                     Box(Modifier.align(Alignment.TopCenter).clip(RoundedCornerShape(8.dp)).background(AdRed).padding(horizontal = 4.dp)) {
                         BasicText("AD", style = txt(9.sp, color = Color.White))
                     }
-                    BasicText(game.vT(-t).toString(), style = txt(9.sp, color = Color(0xCC7D4824)), modifier = Modifier.align(Alignment.BottomEnd).padding(end = 3.dp))
+                    BasicText(game.vT(-t).toString(), style = txt(9.sp, color = Color(0xCC7D4824)), modifier = Modifier.align(Alignment.BottomEnd).padding(end = 7.dp, bottom = 3.dp)) // inside the rounded corner
                 }
                 else -> {
                     Art(game.itemId(t), Modifier.fillMaxSize(.72f))
-                    BasicText(tier.toString(), style = txt(9.sp, color = Color(0xCC7D4824)), modifier = Modifier.align(Alignment.BottomEnd).padding(end = 3.dp))
+                    BasicText(tier.toString(), style = txt(9.sp, color = Color(0xCC7D4824)), modifier = Modifier.align(Alignment.BottomEnd).padding(end = 7.dp, bottom = 3.dp)) // inside the rounded corner
                 }
             }
         }

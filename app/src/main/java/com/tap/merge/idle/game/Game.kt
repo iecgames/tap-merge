@@ -439,14 +439,17 @@ class Game(
         val p = lootCenter(o)
         if (o.coin) {
             s.coins += o.value
-            ui.fly(o.cid, p, ui.center(Anchor.CoinIcon), 450, 30f) { ui.bump("coinpill") }
-            ui.floatText("+$" + fmt(o.value), p)
+            // Home covers the floor: coins picked up behind it (auto-collect) must not fly over the board.
+            if (!mergeOpen) {
+                ui.fly(o.cid, p, ui.center(Anchor.CoinIcon), 450, 30f) { ui.bump("coinpill") }
+                ui.floatText("+$" + fmt(o.value), p)
+            }
         } else if (!s.seenItem) {
             firstItem(o.item, p)
         } else {
             if (!(mergeOpen && placeItem(o.item))) s.queue.add(o.item)
             maybeAdItem()
-            ui.fly(itemId(o.item), p, ui.center(Anchor.Bag), 600, 40f) { ui.bump("badge") }
+            if (!mergeOpen) ui.fly(itemId(o.item), p, ui.center(Anchor.Bag), 600, 40f) { ui.bump("badge") }
         }
         changed()
     }

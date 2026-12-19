@@ -119,3 +119,6 @@ fun BuyButton(
         BasicText(text, style = txt(fontSize, 700, color, outline = if (off || style == BtnStyle.GRAY) null else Navy), maxLines = 1)
     }
 }
+
+/** Click without the default grey press square (the game's buttons have their own look). */
+fun Modifier.tap(onClick: () -> Unit): Modifier = clickable(interactionSource = null, indication = null, onClick = onClick)

@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -207,7 +208,7 @@ private fun TopBar() {
             }
         }
         Spacer(Modifier.weight(1f))
-        Chunky(Modifier.size(40.dp).clickable { game.openSettings() }, shape = CircleShape, brush = Brush.verticalGradient(listOf(Color.White, Color(0xFFCFD6F2))), shadowY = 3.dp) {
+        Chunky(Modifier.size(40.dp).tap { game.openSettings() }, shape = CircleShape, brush = Brush.verticalGradient(listOf(Color.White, Color(0xFFCFD6F2))), shadowY = 3.dp) {
             Art("gear", Modifier.size(25.dp))
         }
     }
@@ -243,7 +244,7 @@ private fun GoalBar() {
                 Modifier.align(Alignment.CenterEnd).offset(x = 6.dp).wrapContentHeight(unbounded = true).height(40.dp).widthIn(min = 52.dp)
                     .graphicsLayer { val s = b.bumpScale("tmul", 400, 1.14f); scaleX = s; scaleY = s }
                     .anchor(b, Anchor.Tmul)
-                    .clickable { game.multTip() },
+                    .tap { game.multTip() },
                 shape = RoundedCornerShape(14.dp), brush = Brush.verticalGradient(listOf(Color(0xFFFFE88A), Color(0xFFFFC83A))), shadowY = 3.dp,
             ) {
                 BasicText("x" + Game.trimNum(mul), style = txt(17.sp), modifier = Modifier.padding(horizontal = 9.dp))
@@ -272,7 +273,7 @@ private fun Stats() {
 @Composable
 private fun QButton(size: Dp, fontSize: Int, modifier: Modifier, onClick: () -> Unit) {
     Chunky(
-        modifier.size(size).clickable { onClick() }, shape = CircleShape,
+        modifier.size(size).tap { onClick() }, shape = CircleShape,
         brush = Brush.verticalGradient(listOf(Color(0xFFD9CCFF), Color(0xFF9A82EE))), shadowY = 3.dp,
     ) { OutlinedText("?", txt(fontSize.sp, color = Color.White), stroke = 3f) }
 }
@@ -285,7 +286,7 @@ private fun BagRow() {
     val badge = game.badge()
     Box(Modifier.fillMaxWidth().pullUp(30.dp).padding(horizontal = 14.dp).zIndex(2f)) {
         Chunky(
-            Modifier.size(62.dp).anchor(b, Anchor.Bag).clickable { game.bagClick() },
+            Modifier.size(62.dp).anchor(b, Anchor.Bag).tap { game.bagClick() },
             shape = RoundedCornerShape(20.dp),
         ) {
             Art("home", Modifier.size(40.dp), grayscale = !game.s.seenItem, alpha = if (game.s.seenItem) 1f else .55f)
@@ -414,6 +415,8 @@ private fun LootPick(o: Loot, bob: () -> Float) {
     Box(
         Modifier.offset(o.x.dp - half, o.y.dp - half).size(half * 2)
             .graphicsLayer {
+                // The whole pickup bobs, frame and icon together.
+                translationY = bob() * density
                 val a = b.lootAnims[o.id]
                 if (a != null) {
                     val og = game.lootCenter(o)
@@ -423,12 +426,12 @@ private fun LootPick(o: Loot, bob: () -> Float) {
                     if (p < .5f) {
                         val q = p / .5f
                         translationX = dx + (dx * .4f - dx) * q
-                        translationY = dy + (dy * .4f - 60 * density - dy) * q
+                        translationY += dy + (dy * .4f - 60 * density - dy) * q
                         val s = .4f + (1.15f - .4f) * q; scaleX = s; scaleY = s
                     } else {
                         val q = (p - .5f) / .5f
                         translationX = dx * .4f * (1 - q)
-                        translationY = (dy * .4f - 60 * density) * (1 - q)
+                        translationY += (dy * .4f - 60 * density) * (1 - q)
                         val s = 1.15f + (1f - 1.15f) * q; scaleX = s; scaleY = s
                     }
                 }
@@ -438,7 +441,7 @@ private fun LootPick(o: Loot, bob: () -> Float) {
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Art(if (o.coin) o.cid else game.itemId(o.item), Modifier.size(if (o.coin) 25.dp else 27.dp).graphicsLayer { translationY = bob() * density })
+        Art(if (o.coin) o.cid else game.itemId(o.item), Modifier.size(if (o.coin) 25.dp else 27.dp))
     }
 }
 
@@ -538,6 +541,8 @@ private fun FxLayer() {
             androidx.compose.runtime.key(f.id) {
                 Box(
                     Modifier.size(f.sizeDp.dp).graphicsLayer {
+                        // Fade without an offscreen layer: that layer is the 22dp box and cut the float texts.
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
                         val k = f.at(b.time.longValue)
                         val half = f.sizeDp.dp.toPx() / 2
                         translationX = k.x.dp.toPx() - half
