@@ -1,5 +1,9 @@
 package com.tap.merge.idle.ui
 
+import androidx.compose.foundation.verticalScroll
+
+import androidx.compose.foundation.rememberScrollState
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
@@ -83,7 +87,8 @@ fun DialogLayer() {
             },
             shape = RoundedCornerShape(24.dp), brush = Brush.verticalGradient(listOf(Color.White, Color.White)), shadowY = 8.dp, border = 4.dp,
         ) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            // Scrolls on short screens so the buttons stay reachable.
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 BasicText(d.title, style = txt(26.sp), modifier = Modifier.padding(bottom = 8.dp))
                 d.icon?.let { Box(Modifier.padding(vertical = 4.dp)) { IconView(it, 80.dp) } }
                 d.body.forEach { BasicText(markup(it), style = txt(15.sp, 400), modifier = Modifier.padding(vertical = 6.dp)) }

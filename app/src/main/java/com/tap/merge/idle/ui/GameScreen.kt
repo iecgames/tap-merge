@@ -113,7 +113,10 @@ fun GameApp(game: Game, bridge: Bridge) {
             }
         }
     }
-    CompositionLocalProvider(LocalGame provides game, LocalBridge provides bridge, LocalRev provides rev) {
+    // Text sits in fixed-height pills and buttons: allow large system fonts only up to 1.15x.
+    val d = LocalDensity.current
+    val capped = androidx.compose.ui.unit.Density(d.density, d.fontScale.coerceAtMost(1.15f))
+    CompositionLocalProvider(LocalGame provides game, LocalBridge provides bridge, LocalRev provides rev, LocalDensity provides capped) {
         Box(Modifier.fillMaxSize().background(Color(0xFFD9D3F5))) {
             Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                 AppColumn(Modifier.align(Alignment.TopCenter))
@@ -315,16 +318,19 @@ fun DrawScope.rays(color: Color, rot: Float, solidTo: Float, fadeTo: Float) {
 }
 
 @Composable
-private fun StageArea(modifier: Modifier, stageSize: Dp) {
+private fun StageArea(modifier: Modifier, maxStage: Dp) {
     val game = LocalGame.current
     val b = LocalBridge.current
     rev()
     val inf = rememberInfiniteTransition(label = "stage")
     val slow by inf.animateFloat(0f, 360f, infiniteRepeatable(tween(40000, easing = LinearEasing)), label = "rays")
     val fast by inf.animateFloat(0f, 360f, infiniteRepeatable(tween(6000, easing = LinearEasing)), label = "mega")
-    val bob by inf.animateFloat(0f, 0f, infiniteRepeatable(keyframes { durationMillis = 2000; -4f at 1000 }, RepeatMode.Restart), label = "bob")
+    // Read only in the draw phase (LootPick), so the bobbing does not recompose the stage every frame.
+    val bob = inf.animateFloat(0f, 0f, infiniteRepeatable(keyframes { durationMillis = 2000; -4f at 1000 }, RepeatMode.Restart), label = "bob")
     val mega = game.megaOn()
-    Box(modifier) {
+    BoxWithConstraints(modifier) {
+        // Small phones: fit the stage and the 36dp chip row into the space the other rows leave.
+        val stageSize = minOf(maxStage, maxHeight - 36.dp).coerceAtLeast(120.dp)
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Box(
                 Modifier.size(stageSize).onGloballyPositioned { b.stageRect = it.boundsInRoot() }
@@ -356,7 +362,7 @@ private fun StageArea(modifier: Modifier, stageSize: Dp) {
         }
         // floor pickups
         Box(Modifier.fillMaxSize().onGloballyPositioned { b.lootRect = it.boundsInRoot() }) {
-            game.s.loot.forEach { o -> LootPick(o, bob) }
+            game.s.loot.forEach { o -> LootPick(o) { bob.value } }
         }
     }
 }
@@ -401,7 +407,7 @@ private fun StageObject(stageSize: Dp, mega: Boolean) {
 }
 
 @Composable
-private fun LootPick(o: Loot, bob: Float) {
+private fun LootPick(o: Loot, bob: () -> Float) {
     val game = LocalGame.current
     val b = LocalBridge.current
     val half = if (o.coin) 17.dp else 19.dp
@@ -432,7 +438,7 @@ private fun LootPick(o: Loot, bob: Float) {
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Art(if (o.coin) o.cid else game.itemId(o.item), Modifier.size(if (o.coin) 25.dp else 27.dp).offset(y = bob.dp))
+        Art(if (o.coin) o.cid else game.itemId(o.item), Modifier.size(if (o.coin) 25.dp else 27.dp).graphicsLayer { translationY = bob() * density })
     }
 }
 
@@ -570,7 +576,10 @@ private fun TipLayer() {
                 val lo = b.appRect.left + p.width / 2 + 6.dp.roundToPx()
                 val hi = b.appRect.right - p.width / 2 - 6.dp.roundToPx()
                 val x = if (lo <= hi) cx.coerceIn(lo, hi) else cx
-                p.place(IntOffset((x - p.width / 2).roundToInt(), (r.bottom + with(d) { 8.dp.toPx() }).roundToInt()))
+                // Below the anchor, or above it when that would leave the screen (the buy buttons sit at the bottom).
+                val gap = with(d) { 8.dp.toPx() }
+                val y = if (r.bottom + gap + p.height > b.appRect.bottom) r.top - gap - p.height else r.bottom + gap
+                p.place(IntOffset((x - p.width / 2).roundToInt(), y.roundToInt()))
             }
         }.zIndex(70f),
     ) {

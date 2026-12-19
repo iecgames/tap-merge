@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -77,10 +78,11 @@ fun MergePanel(appH: Dp) {
             .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false) } }
             .padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 10.dp),
     ) {
-        val frameW = min(maxWidth, (maxHeight - 110.dp) * (6f / 9f) + 18.dp)
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             MergeHeader()
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                // Fit the 6x9 board (+18dp frame) into what the header and footer leave.
+                val frameW = min(maxWidth, (maxHeight - 18.dp) * (6f / 9f) + 18.dp)
                 Box(
                     Modifier.width(frameW).shadow(10.dp, RoundedCornerShape(24.dp)).clip(RoundedCornerShape(24.dp))
                         .background(Brush.verticalGradient(listOf(Color(0xFFA8693A), Color(0xFF7D4824))))
@@ -118,8 +120,8 @@ private fun MergeHeader() {
                     }
                 }
                 Column {
-                    BasicText(title, style = txt(17.sp, align = TextAlign.Start))
-                    BasicText(sub, style = txt(12.sp, 500, Navy.copy(alpha = .75f), TextAlign.Start))
+                    BasicText(title, style = txt(17.sp, align = TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    BasicText(sub, style = txt(12.sp, 500, Navy.copy(alpha = .75f), TextAlign.Start), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -141,8 +143,8 @@ private fun Board(width: Dp) {
     Box(
         Modifier.size(width, cw * ROWS).clip(RoundedCornerShape(14.dp)).background(Color(0xFFFBF0D6)).anchor(b, Anchor.Board)
             .pointerInput(Unit) {
-                val cpx = size.width / COLS.toFloat()
                 fun cellAt(p: Offset): Int? {
+                    val cpx = size.width / COLS.toFloat() // read per use: the board can resize
                     val c = (p.x / cpx).toInt()
                     val r = (p.y / cpx).toInt()
                     return if (p.x < 0 || p.y < 0 || c >= COLS || r >= ROWS) null else r * COLS + c
@@ -150,6 +152,7 @@ private fun Board(width: Dp) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     down.consume()
+                    if (!game.mergeOpen) return@awaitEachGesture // sliding closed
                     val i = cellAt(down.position) ?: return@awaitEachGesture
                     if (!game.cellDown(i)) return@awaitEachGesture
                     val d = DragState(i, down.position)
@@ -185,7 +188,7 @@ private fun Board(width: Dp) {
                     .anchor(b, Anchor.Cell(i)),
             ) {
                 val t = game.s.board[i]
-                if (t != 0) Tile(t, game.cellAnims[i], selected = game.sel == i, lifted = dr?.from == i, size = cw)
+                if (t != 0) Tile(t, i, game.cellAnims[i], selected = game.sel == i, lifted = dr?.from == i, size = cw)
             }
         }
         if (dr != null) {
@@ -199,17 +202,20 @@ private fun Board(width: Dp) {
                     shape = RoundedCornerShape(14.dp)
                     clip = false
                 },
-            ) { if (t > 0) Tile(t, null, selected = false, lifted = false, size = gs, inset = 0.dp) }
+            ) { if (t > 0) Tile(t, -1, null, selected = false, lifted = false, size = gs, inset = 0.dp) }
         }
     }
 }
 
 @Composable
-private fun Tile(t: Int, anim: CellAnim?, selected: Boolean, lifted: Boolean, size: Dp, inset: Dp = 3.dp) {
+private fun Tile(t: Int, cell: Int, anim: CellAnim?, selected: Boolean, lifted: Boolean, size: Dp, inset: Dp = 3.dp) {
     val game = LocalGame.current
+    val b = LocalBridge.current
     val a = remember { Animatable(1f) }
     LaunchedEffect(anim?.nonce) {
-        if (anim != null) {
+        // Play each spawn/pop/wiggle once: not again when the panel reopens or a tile moves onto this cell.
+        if (anim != null && b.playedAnims[cell] != anim.nonce) {
+            b.playedAnims[cell] = anim.nonce
             a.snapTo(0f)
             a.animateTo(1f, tween(when (anim.kind) { "spawn" -> 450; "pop" -> 500; else -> 400 }, easing = LinearEasing))
         }

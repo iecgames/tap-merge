@@ -69,6 +69,11 @@ class Game(
     private val tapTimes = ArrayDeque<Long>()
     private val timers = mutableListOf<Pair<Long, () -> Unit>>()
     private var countdown: Countdown? = null
+    // Ads asked for while one is already counting down run after it, so no reward is dropped.
+    private val adQueue = ArrayDeque<Countdown>()
+    // A reveal asked for while another is open waits for it (the open one may hold the level-end step).
+    private val revealQueue = ArrayDeque<Reveal>()
+    private var boostKey = ""
 
     private class Countdown(val msg: String, var n: Int, var nextAt: Long, val done: () -> Unit)
 
@@ -79,6 +84,8 @@ class Game(
         s.normalize()
         lootId = s.loot.maxOfOrNull { it.id } ?: 0
         scheduleAd()
+        // The last-set reveal is not saved: finish the level here if it was closed by a restart.
+        later(600) { checkLevel() }
         changed()
     }
 
@@ -266,7 +273,7 @@ class Game(
             max -> "MAX"
             else -> (if (locked) "Unlock $" else "$") + fmt(cost(k)).removeSuffix(".00")
         }
-        val off = gated || s.coins < cost(k) || max
+        val off = gated || !canPay(cost(k)) || max
         CardView(k, lv, gated, locked, label, if (gated) "" else effectText(k), off, !off && lv == 0)
     }
 
@@ -476,11 +483,14 @@ class Game(
     }
 
     // ---------- upgrades ----------
+    /** Coins are summed from scaled doubles; 2.4999999 must still pay for 2.5. */
+    private fun canPay(c: Double) = s.coins >= c - 1e-6
+
     fun buy(k: String) {
         if (isGated(k)) { showTip(Anchor.CardBuy(k), GATE_HINT[k] ?: ""); return }
         val c = cost(k)
-        if (s.level(k) >= MAXLV || s.coins < c) return
-        s.coins -= c
+        if (s.level(k) >= MAXLV || !canPay(c)) return
+        s.coins = maxOf(0.0, s.coins - c)
         s.levelUp(k)
         save()
         ui.burst(ui.center(Anchor.Card(k)), 8)
@@ -505,7 +515,9 @@ class Game(
 
     /** Stand-in for a rewarded ad: a 3-second countdown, then the reward. */
     fun fakeAd(msg: String, done: () -> Unit) {
-        countdown = Countdown(msg, 3, now + 1000, done)
+        val c = Countdown(msg, 3, now + 1000, done)
+        if (countdown != null) { adQueue.addLast(c); return }
+        countdown = c
         drawCountdown()
     }
 
@@ -677,6 +689,7 @@ class Game(
             anim(b, "pop")
             ui.burst(ui.center(Anchor.Cell(b)), 10)
             if (isTop(ta + 1)) completeChain(vC(ta), b)
+            if (mergeOpen && s.queue.isNotEmpty()) drainQueue()
             save()
             changed()
             return
@@ -805,7 +818,8 @@ class Game(
     }
 
     private fun showReveal(icon: Icon, title: String, sub: String, from: Pos?, btns: List<Btn>) {
-        reveal = Reveal(++nonce, icon, title, sub, from, btns)
+        val r = Reveal(++nonce, icon, title, sub, from, btns)
+        if (reveal != null) revealQueue.addLast(r) else reveal = r
         changed()
     }
 
@@ -813,6 +827,7 @@ class Game(
         reveal = null
         changed()
         b.action?.invoke()
+        if (reveal == null) revealQueue.removeFirstOrNull()?.let { reveal = it.copy(nonce = ++nonce) }
     }
 
     fun showTip(a: Anchor, text: String, icons: List<String> = emptyList()) {
@@ -854,7 +869,7 @@ class Game(
         store.clear()
         s = State()
         megaEnd = 0; x2End = 0; tapTimes.clear(); sessTaps = 0.0
-        countdown = null; timers.clear(); cellAnims.clear(); lootId = 0
+        countdown = null; adQueue.clear(); revealQueue.clear(); timers.clear(); cellAnims.clear(); lootId = 0
         closeMerge()
         save()
         changed()
@@ -880,8 +895,12 @@ class Game(
         countdown?.let { c ->
             if (t >= c.nextAt) {
                 c.n--
-                c.nextAt += 1000
-                if (c.n <= 0) { countdown = null; dialog = null; changed(); c.done() } else drawCountdown()
+                // Back from the background: keep counting real seconds instead of catching up at once.
+                c.nextAt = maxOf(c.nextAt + 1000, t + 500)
+                if (c.n <= 0) {
+                    countdown = null; dialog = null; changed(); c.done()
+                    adQueue.removeFirstOrNull()?.let { n -> n.nextAt = now + 1000; countdown = n; drawCountdown() }
+                } else drawCountdown()
             }
         }
 
@@ -897,8 +916,10 @@ class Game(
         if (mega) {
             showerT -= dt
             if (showerT <= 0) { showerT = 0.12; shower() }
-            version++
-        } else if (x2On()) version++
+        }
+        // Mega/x2 labels change once a second; redraw the screen only then.
+        val bk = if (mega || x2On()) megaLabel() + "|" + boostLabel() else ""
+        if (bk != boostKey) { boostKey = bk; version++ }
 
         adFly?.let { if (t >= it.start + it.dur) { adFly = null; scheduleAd(); changed() } }
         tip?.let { if (t >= it.until) { tip = null; changed() } }
@@ -916,11 +937,16 @@ class Game(
     }
 
     companion object {
-        fun fmt(n: Double): String = when {
-            n < 100 -> String.format(Locale.US, "%.2f", n)
-            n < 10000 -> n.toLong().toString()
-            n < 1e6 -> String.format(Locale.US, "%.1fk", n / 1000)
-            else -> String.format(Locale.US, "%.2fM", n / 1e6)
+        private val UNITS = listOf(1e3 to "k", 1e6 to "M", 1e9 to "B", 1e12 to "T", 1e15 to "Q")
+
+        fun fmt(n: Double): String {
+            if (n < 100) return String.format(Locale.US, "%.2f", n)
+            if (n < 10000) return n.toLong().toString()
+            var i = UNITS.indexOfLast { n >= it.first }
+            // 999,960 would print "1000.0k": move up a unit when rounding reaches 1000.
+            fun shown(i: Int) = String.format(Locale.US, if (i == 0) "%.1f" else "%.2f", n / UNITS[i].first)
+            if (i < UNITS.lastIndex && shown(i).toDouble() >= 1000) i++
+            return shown(i) + UNITS[i].second
         }
 
         /** 1.5 -> "1.5", 2.0 -> "2", 0.75 -> "0.75". */

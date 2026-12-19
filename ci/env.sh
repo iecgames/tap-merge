@@ -66,6 +66,13 @@ branch_config() {
     echo "${BUILD_CONFIG:-[]}" | jq --arg b "$CI_COMMIT_BRANCH" -c ".[] | select(.branchName == \$b) | .$1" 2>/dev/null | head -1
 }
 
+# Manual runs (workflow_dispatch) have no pushed commit: take the author from the checked-out
+# commit so the Discord card can still mention them.
+_last_author="$(git -C "$CI_PROJECT_DIR" log -1 --format='%an <%ae>' 2>/dev/null || true)"
+case "${CI_COMMIT_AUTHOR:-}" in ""|" <>") CI_COMMIT_AUTHOR="$_last_author" ;; esac
+[ -z "${GITLAB_USER_EMAIL:-}" ] && GITLAB_USER_EMAIL="$(git -C "$CI_PROJECT_DIR" log -1 --format='%ae' 2>/dev/null || true)"
+export CI_COMMIT_AUTHOR GITLAB_USER_EMAIL
+
 CCB_NOTIFY_URL=https://us-central1-unity-dev-2023-08-14.cloudfunctions.net/ccb-discord-notification
 GCS_BUCKET=unity-build-resources
 export CCB_NOTIFY_URL GCS_BUCKET

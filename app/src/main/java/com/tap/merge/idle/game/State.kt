@@ -55,6 +55,19 @@ class State {
         if (stage !in 1..LEVELS.size) stage = 1
         if (phase != "merge" && phase != "end") phase = "merge"
         if (!seenItem && (board.any { it != 0 } || queue.isNotEmpty())) seenItem = true
+        // Drop the board, bag and floor items that the current level has no chain for
+        // (old saves, changed content): they would crash the board.
+        val chains = LEVELS[stage - 1].chains
+        fun valid(v: Int) = v / 10 in chains.indices && v % 10 in 1..chains[v / 10].size
+        for (i in board.indices) {
+            val v = board[i]
+            if (v != 0 && v != GIFT_TILE && !valid(kotlin.math.abs(v))) board[i] = 0
+        }
+        queue.retainAll { valid(it) }
+        loot.removeAll { !it.coin && !valid(it.item) }
+        while (done.size > chains.size) done.removeAt(done.lastIndex)
+        // The first item spawns a moment after the fill: if the app died in between, give it again.
+        if (firstDrop && !seenItem && loot.none { !it.coin }) firstDrop = false
         if (seenItem) { firstDrop = true; unlLuck = true }
         if (stage > 1 || done.getOrElse(0) { false } || auto > 0) { unlLuck = true; unlAuto = true }
     }

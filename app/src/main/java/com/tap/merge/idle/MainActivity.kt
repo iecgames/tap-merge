@@ -1,9 +1,11 @@
 package com.tap.merge.idle
 
 import android.content.Context
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.tap.merge.idle.game.CELLS
@@ -21,7 +23,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // The game background is always light: keep dark status/nav icons even in system dark mode.
+        val bars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        enableEdgeToEdge(bars, bars)
         val bridge = Bridge()
         game = Game(store = PrefsStore(this)).also {
             it.ui = bridge
@@ -61,8 +65,19 @@ class PrefsStore(ctx: Context) : Store {
         prefs.edit().putString(key, o.toString()).apply()
     }
 
-    override fun load(): State? = try {
-        prefs.getString(key, null)?.let { raw ->
+    override fun load(): State? {
+        val raw = prefs.getString(key, null) ?: return null
+        return try {
+            parse(raw)
+        } catch (e: Exception) {
+            // Keep the unreadable save next to the new one instead of losing it on the next save.
+            prefs.edit().putString("$key.broken", raw).apply()
+            null
+        }
+    }
+
+    private fun parse(raw: String): State =
+        run {
             val o = JSONObject(raw)
             fun ints(name: String) = o.optJSONArray(name)?.let { a -> List(a.length()) { a.optInt(it) } } ?: emptyList()
             State().apply {
@@ -76,19 +91,16 @@ class PrefsStore(ctx: Context) : Store {
                 seenItem = o.optBoolean("seenItem"); firstGift = o.optBoolean("firstGift"); firstDrop = o.optBoolean("firstDrop")
                 unlLuck = o.optBoolean("unlLuck"); unlAuto = o.optBoolean("unlAuto")
                 loot = o.optJSONArray("loot")?.let { a ->
-                    MutableList(a.length()) { i ->
-                        val l = a.getJSONObject(i)
+                    (0 until a.length()).mapNotNull { i ->
+                        val l = a.optJSONObject(i) ?: return@mapNotNull null
                         Loot(
                             l.optInt("id"), l.optBoolean("coin"), l.optDouble("value", 0.0), l.optInt("item"),
                             l.optDouble("x").toFloat(), l.optDouble("y").toFloat(), l.optString("cid", "cs1"), l.optLong("exp"),
                         )
-                    }
+                    }.toMutableList()
                 } ?: mutableListOf()
             }
         }
-    } catch (e: Exception) {
-        null
-    }
 
     override fun clear() { prefs.edit().remove(key).apply() }
 }

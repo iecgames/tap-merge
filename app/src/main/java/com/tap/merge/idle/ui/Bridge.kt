@@ -56,6 +56,8 @@ class LootAnim(val from: Pos, val start: Long, val dur: Long)
  * modifiers, in px) and owns every transient effect.
  */
 class Bridge : GameUi {
+    /** Last tile animation played per board cell (see Tile). */
+    val playedAnims = HashMap<Int, Int>()
     var density = 1f
     /** Frame time in ms; effects read it in their draw phase. */
     val time = mutableLongStateOf(0L)

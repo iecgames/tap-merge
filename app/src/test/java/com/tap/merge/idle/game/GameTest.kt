@@ -37,6 +37,9 @@ class GameTest {
         assertEquals("150", Game.fmt(150.7))
         assertEquals("12.3k", Game.fmt(12345.0))
         assertEquals("1.50M", Game.fmt(1_500_000.0))
+        assertEquals("1.00M", Game.fmt(999_960.0))
+        assertEquals("1.20B", Game.fmt(1.2e9))
+        assertEquals("3.00T", Game.fmt(3e12))
     }
 
     @Test fun fillingTheBarDropsCoinsWorthTheReward() {
@@ -189,5 +192,22 @@ class GameTest {
         assertNull(g.badge()) // tier 1 < highTier(3) on a 5-long chain
         g.s.board[0] = 3; g.s.board[1] = 3
         assertFalse(g.badge()!!)
+    }
+
+    @Test fun normalizeDropsItemsOutsideTheLevel() {
+        val st = State().apply {
+            board[0] = 11; board[1] = 95; board[2] = GIFT_TILE; board[3] = -11
+            queue.add(87); queue.add(12)
+            firstDrop = true
+        }
+        st.normalize()
+        assertEquals(11, st.board[0]); assertEquals(0, st.board[1]); assertEquals(GIFT_TILE, st.board[2]); assertEquals(-11, st.board[3])
+        assertEquals(listOf(12), st.queue)
+    }
+
+    @Test fun lostFirstItemIsGivenAgain() {
+        val st = State().apply { firstDrop = true }
+        st.normalize()
+        assertEquals(false, st.firstDrop)
     }
 }
