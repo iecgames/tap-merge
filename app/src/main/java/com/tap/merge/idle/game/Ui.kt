@@ -55,6 +55,13 @@ object NoUi : GameUi {
     override fun fxCount() = 0
 }
 
+/** Rewarded video ads (AppLovin MAX in the app). */
+interface AdPlayer {
+    fun ready(): Boolean
+    /** Plays an ad; [done] runs on the main thread when it closes, true when the reward was earned. */
+    fun show(placement: String, done: (rewarded: Boolean) -> Unit)
+}
+
 enum class BtnStyle { GREEN, GRAY, RED }
 
 data class Btn(val text: String, val style: BtnStyle = BtnStyle.GREEN, val action: (() -> Unit)? = null)

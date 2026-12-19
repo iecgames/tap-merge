@@ -60,5 +60,23 @@ dependencies {
     implementation("androidx.compose.animation:animation")
     implementation("androidx.activity:activity-compose:1.9.3")
     debugImplementation("androidx.compose.ui:ui-tooling")
+
+    // Ads: AppLovin MAX + the mediation adapters idle-engine-simulator ships (dev/android).
+    // Amazon TAM is left out: it needs Amazon slot ids per ad unit and idle engine has none for rewarded.
+    implementation("com.applovin:applovin-sdk:13.6.4")
+    listOf(
+        "bidmachine-adapter:3.7.1.0", "bigoads-adapter:5.10.1.0", "bytedance-adapter:7.6.0.5.0",
+        "chartboost-adapter:9.8.3.0", "facebook-adapter:6.22.0.0", "fyber-adapter:8.4.2.0",
+        "google-ad-manager-adapter:25.4.0.0", "google-adapter:25.4.0.0", "inmobi-adapter:10.7.8.0",
+        "ironsource-adapter:8.4.0.0.0", "mintegral-adapter:17.0.61.0", "mobilefuse-adapter:1.8.0.1",
+        "moloco-adapter:4.11.1.0", "ogury-presage-adapter:6.0.0.1", "pubmatic-adapter:4.4.0.0",
+        "smaato-adapter:22.7.1.0", "unityads-adapter:4.18.1.0", "verve-adapter:3.1.0.0",
+        "vungle-adapter:7.7.1.0", "yandex-adapter:8.1.0.0",
+    ).forEach { implementation("com.applovin.mediation:$it") }
+    implementation("com.hyprmx.android:HyprMX-Max:6.4.3.0")
+    constraints {
+        // Adapters pull browser 1.9.0, which needs compileSdk 36 / AGP 8.9; 1.8.0 serves them the same.
+        implementation("androidx.browser:browser") { version { strictly("1.8.0") } }
+    }
     testImplementation("junit:junit:4.13.2")
 }

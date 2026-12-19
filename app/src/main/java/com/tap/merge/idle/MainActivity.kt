@@ -8,6 +8,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.tap.merge.idle.ads.MaxAds
 import com.tap.merge.idle.game.CELLS
 import com.tap.merge.idle.game.Game
 import com.tap.merge.idle.game.Loot
@@ -29,6 +30,7 @@ class MainActivity : ComponentActivity() {
         val bridge = Bridge()
         game = Game(store = PrefsStore(this)).also {
             it.ui = bridge
+            it.ads = MaxAds(this).also { ads -> ads.start() }
             it.start(System.nanoTime() / 1_000_000)
         }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {

@@ -33,5 +33,10 @@ AAB/APK to GCS and posts the build card to Discord.
 
 ## Watch out
 
-- Ads are fake (3-second countdown) as in the prototype.
+- Ads: AppLovin MAX rewarded (`ads/MaxAds.kt`), same SDK version and mediation networks as
+  idle-engine-simulator. The SDK key, ad unit and AdMob app id are **idle engine's, temporarily**:
+  replace them with this game's own before release. Unit tests run without the SDK
+  (`Game.ads == null` falls back to the prototype's 3-second countdown).
+- Kotlin 2.2 is required: the AdMob adapter ships Kotlin 2.3 metadata. `androidx.browser` is pinned
+  to 1.8.0 so compileSdk 35 / AGP 8.7 still build.
 - Save key `tapmerge.v3` in SharedPreferences `tapmerge`.

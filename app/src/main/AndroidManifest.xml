@@ -6,6 +6,11 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
+        <!-- Required by the Google (AdMob) MAX adapter; idle-engine-simulator's AdMob app for now. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-3712111015896677~3101633642" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

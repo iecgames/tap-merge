@@ -512,8 +512,27 @@ class Game(
     fun clickAd() {
         if (adFly == null) return
         adFly = null
-        fakeAd("Mega tap starts in") { startMega(); scheduleAd(); maybeX3() }
+        // No ad or skipped: the flying ad button comes back later.
+        rewardedAd("mega", "Mega tap starts in", failed = { scheduleAd() }) { startMega(); scheduleAd(); maybeX3() }
         changed()
+    }
+
+    /** Rewarded ad player; null = the prototype's 3-second countdown (unit tests). */
+    var ads: AdPlayer? = null
+
+    /**
+     * Shows a rewarded ad and runs [done] only when it was watched to the reward.
+     * No ad loaded: a short notice and [failed].
+     */
+    fun rewardedAd(placement: String, msg: String, failed: () -> Unit = {}, done: () -> Unit) {
+        val a = ads ?: return fakeAd(msg, done)
+        if (!a.ready()) {
+            dialog = Dialog("No ad right now", Icon.Art("ad"), listOf("Please try again in a moment."), buttons = listOf(Btn("OK")))
+            failed()
+            changed()
+            return
+        }
+        a.show(placement) { ok -> if (ok) done() else failed(); changed() }
     }
 
     /** Stand-in for a rewarded ad: a 3-second countdown, then the reward. */
@@ -538,7 +557,7 @@ class Game(
                 Icon.Text("x2"), "CRAZY MEGA!", "Watch one more ad: Mega tap keeps going<br>and every tap counts <b>x2</b>!", null,
                 listOf(
                     Btn("No thanks", BtnStyle.GRAY),
-                    Btn("Watch ad") { fakeAd("CRAZY MEGA starts in") { startMega(); x2End = megaEnd } },
+                    Btn("Watch ad") { rewardedAd("crazy_mega", "CRAZY MEGA starts in") { startMega(); x2End = megaEnd } },
                 ),
             )
         }
@@ -579,8 +598,8 @@ class Game(
 
     private fun unlockAdItem(i: Int) {
         val t = -s.board[i]
-        fakeAd("Item unlocks in") {
-            if (s.board[i] != -t) return@fakeAd
+        rewardedAd("ad_item", "Item unlocks in") {
+            if (s.board[i] != -t) return@rewardedAd
             s.board[i] = t
             anim(i, "pop")
             save()
