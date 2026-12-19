@@ -1,0 +1,96 @@
+# Build Android - same flow as the Unity games (sand-jam build-android.yml):
+# push to release/aab (Tools/trigger-build.bat), gate on BUILD_CONFIG, the shared
+# self-hosted runners, AAB/APK to GCS and the build card on Discord.
+# Differences: Gradle instead of Unity, and the scripts live in ci/ in this repo
+# (ci.zip reads Unity project files, so it cannot build a Kotlin app).
+
+name: Build Android
+
+on:
+  push:
+    branches: ['release/aab']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Job name read by the Discord report. Renaming it breaks the notification.
+  build-android-il2cpp:
+    # Branch gate: BUILD_CONFIG not declared -> every push is skipped (gray, not red).
+    if: contains(vars.BUILD_CONFIG, format('"{0}"', github.ref_name))
+    # Optional machine pin through the org variable BUILD_MACHINE_MAP, else the shared pool.
+    runs-on: ${{ fromJSON(fromJSON(vars.BUILD_MACHINE_MAP || '{}')[github.event.repository.name].android[0] && format('["self-hosted","{0}"]', fromJSON(vars.BUILD_MACHINE_MAP || '{}')[github.event.repository.name].android[0]) || '["self-hosted","linux","x64","unity"]') }}
+    timeout-minutes: 40
+
+    env:
+      CI_PROJECT_DIR: ${{ github.workspace }}
+      CI_PROJECT_NAME: ${{ github.event.repository.name }}
+      CI_COMMIT_BRANCH: ${{ github.ref_name }}
+      CI_COMMIT_BEFORE_SHA: ${{ github.event.before }}
+      CI_COMMIT_AUTHOR: ${{ github.event.head_commit.author.name }} <${{ github.event.head_commit.author.email }}>
+      CI_PIPELINE_IID: ${{ github.run_number }}
+      CI_PIPELINE_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      GITLAB_USER_EMAIL: ${{ github.event.head_commit.author.email }}
+      BUILD_NAME: AndroidBuild
+      STATUS_SUCCESS: success
+      VERSION_BUILD_VAR: ${{ github.run_number }}
+      BUILD_CONFIG: ${{ vars.BUILD_CONFIG }}
+      CHECKLIST_URL: ${{ vars.CHECKLIST_URL }}
+      # Release signing; all optional. Missing -> signed with the debug key.
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.TAPMERGE_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASS: ${{ secrets.TAPMERGE_KEYSTORE_PASS }}
+      ANDROID_KEY_ALIAS: ${{ secrets.TAPMERGE_KEY_ALIAS }}
+      ANDROID_KEY_PASS: ${{ secrets.TAPMERGE_KEY_PASS }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # notify.sh lists the commits of this push with git rev-list.
+          fetch-depth: 0
+
+      - name: Short SHA
+        run: echo "CI_COMMIT_SHORT_SHA=${GITHUB_SHA::8}" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: chmod +x ./ci/*.sh && ./ci/build.sh
+
+      # Same meaning as GitLab's after_script: a failure here keeps the job green.
+      - name: Upload and notify
+        if: success()
+        continue-on-error: true
+        run: ./ci/notify.sh
+
+      - name: Keep the APK on the run page
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tap-merge-${{ github.run_number }}
+          path: Builds/Android/
+          retention-days: 14
+
+  build-failed-handle:
+    needs: [build-android-il2cpp]
+    if: failure()
+    runs-on: [self-hosted, linux, x64, unity]
+    timeout-minutes: 10
+    env:
+      CI_PROJECT_DIR: ${{ github.workspace }}
+      CI_PROJECT_NAME: ${{ github.event.repository.name }}
+      CI_COMMIT_BRANCH: ${{ github.ref_name }}
+      CI_COMMIT_AUTHOR: ${{ github.event.head_commit.author.name }} <${{ github.event.head_commit.author.email }}>
+      CI_PIPELINE_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      GITLAB_USER_EMAIL: ${{ github.event.head_commit.author.email }}
+      STATUS_FAILED: failed
+      BUILD_CONFIG: ${{ vars.BUILD_CONFIG }}
+      CHECKLIST_URL: ${{ vars.CHECKLIST_URL }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Short SHA
+        run: echo "CI_COMMIT_SHORT_SHA=${GITHUB_SHA::8}" >> "$GITHUB_ENV"
+
+      - name: Report build failure
+        run: chmod +x ./ci/build_failed_handle.sh && ./ci/build_failed_handle.sh

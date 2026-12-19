@@ -1,0 +1,14 @@
+.gradle/
+build/
+/local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
+# CI output and signing material, never committed
+/Builds/
+*.keystore
+*.jks
+keystore.properties
