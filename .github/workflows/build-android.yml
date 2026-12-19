@@ -1,28 +1,171 @@
-# Build Android - same flow as the Unity games (sand-jam build-android.yml):
-# push to release/aab (Tools/trigger-build.bat), gate on BUILD_CONFIG, the shared
-# self-hosted runners, AAB/APK to GCS and the build card on Discord.
-# Differences: Gradle instead of Unity, and the scripts live in ci/ in this repo
+# Build Android - the iecgames build template (same as idle-engine-simulator dev/android):
+# push to release/** (Tools/trigger-build.bat moves release/aab), gate on BUILD_CONFIG,
+# pick-build-machine, shared self-hosted runners, AAB/APK to GCS and the Discord card.
+# Only the build differs: Gradle instead of Unity, scripts in ci/ of this repo
 # (ci.zip reads Unity project files, so it cannot build a Kotlin app).
 
 name: Build Android
 
 on:
   push:
-    branches: ['release/aab']
+    branches: ['release/**']
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  # Kiem BUILD_MACHINE_MAP truoc: job build khong log duoc khi JSON hong (runs-on
+  # tinh TRUOC moi buoc). Job nay chay SONG SONG chi de HIEN log ro. Fail o day =
+  # map hong -> sua qua /ccb-assign, KHONG sua tay bien org. Job build giu nguyen.
+  validate-build-machine-map:
+    if: contains(vars.BUILD_CONFIG, format('"{0}"', github.ref_name))
+    runs-on: [self-hosted, linux, x64, unity]
+    timeout-minutes: 5
+    steps:
+      - name: Validate BUILD_MACHINE_MAP
+        env:
+          MAP: ${{ vars.BUILD_MACHINE_MAP }}
+          REPO: ${{ github.event.repository.name }}
+        run: |
+          # Bash would read ${MAP:-{}} as default "{" plus a stray "}", which
+          # appends a brace to a perfectly valid map and reports it as broken.
+          RAW="$MAP"; [ -z "$RAW" ] && RAW='{}'
+          if ! command -v python3 >/dev/null 2>&1; then
+            echo "::warning::python3 khong co tren runner -> bo qua kiem BUILD_MACHINE_MAP"; exit 0
+          fi
+          if ! printf '%s' "$RAW" | python3 -c "import json,sys; json.load(sys.stdin)" 2>/dev/null; then
+            echo "::error::BUILD_MACHINE_MAP KHONG phai JSON hop le -> build se loi o runs-on. Sua qua /ccb-assign, KHONG sua tay bien org."
+            exit 1
+          fi
+          printf '%s' "$RAW" | python3 -c "import json,sys,os; m=json.load(sys.stdin); e=m.get(os.environ['REPO']) or {}; print('BUILD_MACHINE_MAP hop le. Ghim '+os.environ['REPO']+': android='+str((e.get('android') or ['pool'])[0]))"
+
+  # Chọn máy giữ cache mới nhất cho nhánh này.
+  #
+  # Cache Library nằm trên đĩa riêng từng máy. Rải build ra 3 máy thì mỗi máy chỉ
+  # thấy 1/3 số lần build, nên cache máy nào cũng lạc hậu vài commit - mà IL2CPP
+  # rất nhạy với chuyện đó. Đo trên chính repo fruit-farm-harvest-match:
+  #   cách 0 commit  ->     0/1.480 file C++ dịch lại  ->  8,6 phút
+  #   cách 1 file .cs->   894/1.480                    -> 15,3 phút
+  #   cách 3 ngày    -> 1.194/1.480                    -> 26,1 phút
+  #   chưa từng build-> 1.480/1.480                    -> 37,5 phút
+  #
+  # Không lưu trạng thái ở đâu cả: runner_name, head_sha, created_at GitHub đã ghi
+  # sẵn cho mọi run nên chỉ cần đọc lại. Đoán sai thì rơi về pool, tức đúng bằng
+  # hành vi hiện nay - cược này chỉ có mặt lợi.
+  pick-build-machine:
+    if: contains(vars.BUILD_CONFIG, format('"{0}"', github.ref_name))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Chỉ là tối ưu: hỏng thì build vẫn chạy trên pool.
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      labels: ${{ steps.pick.outputs.labels }}
+    steps:
+      - id: pick
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MAP: ${{ vars.BUILD_MACHINE_MAP }}
+          REPO: ${{ github.repository }}
+          REPO_NAME: ${{ github.event.repository.name }}
+          BRANCH: ${{ github.ref_name }}
+          HEAD_SHA: ${{ github.sha }}
+          # Trạng thái máy từ Cloud Function (repo game không có secret đọc runner được).
+          RUNNER_STATUS_URL: https://us-central1-unity-dev-2023-08-14.cloudfunctions.net/ccb-discord-notification?runners
+        run: |
+          python3 - <<'PYEOF' >> "$GITHUB_OUTPUT"
+          import json, os, sys, subprocess, datetime, urllib.parse, urllib.request
+
+          POOL = ["self-hosted", "linux", "x64", "unity"]
+          # Quá hạn này thì cleanup.sh có thể đã dọn cache (đĩa >=90% và bỏ không >=5 ngày).
+          MAX_AGE_DAYS = 5
+
+          # Query phải nằm trong URL: "gh api path -f k=v" đổi luôn sang POST và trả 404.
+          def api(path):
+              out = subprocess.run(["gh", "api", path], capture_output=True, text=True)
+              if out.returncode != 0:
+                  print(f"::warning::gh api {path} lỗi: {out.stderr.strip()[:200]}", file=sys.stderr)
+                  return None
+              return json.loads(out.stdout) if out.stdout.strip() else None
+
+          def emit(labels, why):
+              print(f"labels={json.dumps(labels)}", flush=True)
+              print(f"::notice::máy build: {labels} - {why}", file=sys.stderr)
+
+          # Lỗi bất ngờ -> pool.
+          sys.excepthook = lambda t, e, tb: emit(POOL, f"bước chọn máy lỗi ({t.__name__}: {e}), tự chọn máy như thường")
+
+          repo, name = os.environ["REPO"], os.environ["REPO_NAME"]
+          branch, head = os.environ["BRANCH"], os.environ["HEAD_SHA"]
+
+          # 1. Ghim tay thắng tuyệt đối. Người ghim vì lý do thuật toán không thấy
+          #    được (cert, license, máy đang rút ra bảo trì) nên không xét gì thêm.
+          try:
+              pinned = (json.loads(os.environ.get("MAP") or "{}").get(name) or {}).get("android") or []
+          except json.JSONDecodeError:
+              pinned = []
+          if pinned:
+              emit(["self-hosted", pinned[0]], "ghim tay qua BUILD_MACHINE_MAP")
+              raise SystemExit
+
+          # 2. Lần build thành công gần nhất của CHÍNH nhánh này chạy ở máy nào.
+          q = urllib.parse.quote(branch, safe="")
+          runs = api(f"repos/{repo}/actions/workflows/build-android.yml/runs?branch={q}&status=success&per_page=1")
+          prev = (runs or {}).get("workflow_runs") or []
+          if not prev:
+              emit(POOL, "nhánh này chưa từng build xanh")
+              raise SystemExit
+          prev = prev[0]
+
+          age = datetime.datetime.now(datetime.timezone.utc) - datetime.datetime.fromisoformat(
+              prev["created_at"].replace("Z", "+00:00"))
+          if age.days >= MAX_AGE_DAYS:
+              emit(POOL, f"lần build xanh gần nhất đã {age.days} ngày, cache có thể đã bị dọn")
+              raise SystemExit
+
+          jobs = api(f"repos/{repo}/actions/runs/{prev['id']}/jobs") or {}
+          machine = next((j.get("runner_name") for j in jobs.get("jobs", [])
+                          if (j.get("name") or "").startswith("build-android")
+                          and (j.get("runner_name") or "").startswith("ccb-")), None)
+          if not machine:
+              emit(POOL, "không đọc được máy của lần build trước")
+              raise SystemExit
+
+          # 3. Chỉ ghim máy online + rảnh (GitHub không tự chuyển job khi máy tắt/bận). Không kiểm được -> pool.
+          try:
+              with urllib.request.urlopen(os.environ["RUNNER_STATUS_URL"], timeout=10) as r:
+                  runners = json.load(r).get("runners")
+          except Exception as e:
+              print(f"::warning::không đọc được trạng thái máy: {e}", file=sys.stderr)
+              runners = None
+          if not runners:
+              emit(POOL, "không đọc được trạng thái máy")
+              raise SystemExit
+          mine = [r for r in runners if machine in (r.get("labels") or [])]
+          if not any(r.get("status") == "online" for r in mine):
+              emit(POOL, f"{machine} giữ cache nhưng đang offline")
+              raise SystemExit
+          if not any(r.get("status") == "online" and not r.get("busy") for r in mine):
+              emit(POOL, f"{machine} giữ cache nhưng đang bận build khác")
+              raise SystemExit
+
+          behind = (api(f"repos/{repo}/compare/{prev['head_sha']}...{head}") or {}).get("total_commits")
+
+          emit(["self-hosted", machine],
+               f"cache mới nhất ở đây - cách {behind if behind is not None else '?'} commit, {age.days} ngày")
+          PYEOF
+
   # Job name read by the Discord report. Renaming it breaks the notification.
   build-android-il2cpp:
-    # Branch gate: BUILD_CONFIG not declared -> every push is skipped (gray, not red).
-    if: contains(vars.BUILD_CONFIG, format('"{0}"', github.ref_name))
-    # Optional machine pin through the org variable BUILD_MACHINE_MAP, else the shared pool.
-    runs-on: ${{ fromJSON(fromJSON(vars.BUILD_MACHINE_MAP || '{}')[github.event.repository.name].android[0] && format('["self-hosted","{0}"]', fromJSON(vars.BUILD_MACHINE_MAP || '{}')[github.event.repository.name].android[0]) || '["self-hosted","linux","x64","unity"]') }}
+    if: ${{ !cancelled() && contains(vars.BUILD_CONFIG, format('"{0}"', github.ref_name)) }}
+    # Machine chosen by pick-build-machine: manual pin > machine with the freshest cache > pool.
+    needs: pick-build-machine
+    runs-on: ${{ fromJSON(needs.pick-build-machine.outputs.labels || '["self-hosted","linux","x64","unity"]') }}
     timeout-minutes: 40
-
     env:
       CI_PROJECT_DIR: ${{ github.workspace }}
       CI_PROJECT_NAME: ${{ github.event.repository.name }}
@@ -72,7 +215,8 @@ jobs:
 
   build-failed-handle:
     needs: [build-android-il2cpp]
-    if: failure()
+    # Only when the build job is red (failure() would also catch the machine picker).
+    if: ${{ always() && needs.build-android-il2cpp.result == 'failure' }}
     runs-on: [self-hosted, linux, x64, unity]
     timeout-minutes: 10
     env:

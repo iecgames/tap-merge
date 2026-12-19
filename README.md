@@ -20,10 +20,10 @@ JDK 17 and Android SDK 35. `./gradlew testDebugUnitTest assembleDebug`
 ## CI build
 
 Same flow as the Unity games: run `Tools/trigger-build.bat` (merges `master` into `dev/android`
-and moves `release/aab`), GitHub Actions builds on the shared self-hosted runners, uploads the
+and moves `release/aab`; any `release/**` push builds), GitHub Actions builds on the shared self-hosted runners, uploads the
 AAB/APK to GCS and posts the build card to Discord.
 
-- `.github/workflows/build-android.yml` + `ci/*.sh`. These replace `ci.zip`, which only builds Unity projects.
+- `.github/workflows/build-android.yml`: the iecgames build template (as in idle-engine-simulator: pick-build-machine, BUILD_CONFIG gate); only the build steps call `ci/*.sh`, which replace `ci.zip` (Unity only).
 - Needs the `BUILD_CONFIG` variable to list `release/aab` (same format as the other games),
   else the job is skipped.
 - Release signing: secrets `TAPMERGE_KEYSTORE_BASE64`, `TAPMERGE_KEYSTORE_PASS`, `TAPMERGE_KEY_ALIAS`,
