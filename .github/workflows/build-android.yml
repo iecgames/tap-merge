@@ -205,8 +205,10 @@ jobs:
         continue-on-error: true
         run: ./ci/notify.sh
 
+      # Extra copy on the run page; the org artifact quota can be full, which must not fail the build.
       - name: Keep the APK on the run page
         if: success()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: tap-merge-${{ github.run_number }}

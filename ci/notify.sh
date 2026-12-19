@@ -14,7 +14,8 @@ if [ ! -f "$BUILD_FOLDER/${BUILD_NAME}.aab" ]; then
 fi
 
 # Puts gsutil on PATH on the Linux runners. The Macs get it from the login shell.
-[ -f /root/.bashrc ] && . /root/.bashrc
+# /root/.bashrc puts gsutil on PATH; it reads unset vars (PS1), so source it without -u.
+if [ -f /root/.bashrc ]; then set +u; . /root/.bashrc || true; set -u; fi
 
 AAPT2="$ANDROID_HOME/build-tools/$CCB_BUILD_TOOLS/aapt2"
 BADGING=$("$AAPT2" dump badging "$BUILD_FOLDER/universal.apk" 2>/dev/null)
