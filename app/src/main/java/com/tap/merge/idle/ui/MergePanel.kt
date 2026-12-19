@@ -98,6 +98,7 @@ fun MergePanel(appH: Dp) {
 private fun MergeHeader() {
     val game = LocalGame.current
     val b = LocalBridge.current
+    rev() // no parameters: without this Compose would never redraw the goals and the count
     val (title, sub) = game.mergeTitle()
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Chunky(

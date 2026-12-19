@@ -384,6 +384,7 @@ private fun Chip(text: String) {
 private fun StageObject(stageSize: Dp, mega: Boolean) {
     val game = LocalGame.current
     val b = LocalBridge.current
+    rev() // the sprite changes with finished sets (bed/collar combos); the parameters alone don't
     val (art, combo) = game.stageArt()
     val base = stageSize * .72f
     Box(Modifier.size(base).anchor(b, Anchor.Base), contentAlignment = Alignment.Center) {
