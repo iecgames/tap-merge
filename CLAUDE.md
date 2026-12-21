@@ -1,10 +1,9 @@
 # Agent instructions
 
 - Answer concisely; docs, comments and commit messages: what it is, how to use it, what to watch out for.
-- Game rules live in `src/game/` (pure TypeScript, no DOM, erasable syntax only so `node --test` runs it as is).
-  Change rules there and cover them in `src/game/game.test.ts`; the UI only renders.
+- The game is the HTML prototype, copied verbatim by `Tools/sync-prototype.mjs` into `public/proto/game.js`,
+  `src/proto/game.css`, `index.html` and `public/assets/`. Never edit those by hand: change the prototype and run
+  `npm run proto -- <frame url>`. An app-only change to the game goes in `PATCHES` of the sync script, kept minimal.
+- App-side code: `src/main.ts`, `src/platform/`, `src/platform.css`, `android/`.
 - Do not name any reference games' names or keywords in source code nor player-facing UI.
 - Verify with `npm test && npm run sync && (cd android && ./gradlew assembleDebug)` before committing.
-- The UI re-renders when `game.version` changes: every change the screen must show has to go through the game's
-  `changed()`. Effects (fly, burst, bumps) are played by `src/ui/bridge.ts` with Web Animations, never by re-rendering.
-- An element that `bridge.bump()` or `press()` animates must have no CSS transform of its own (the animation replaces it).

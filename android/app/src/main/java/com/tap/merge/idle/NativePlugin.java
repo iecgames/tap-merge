@@ -1,8 +1,6 @@
 package com.tap.merge.idle;
 
 import android.app.Activity;
-import android.content.Context;
-import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -26,8 +24,6 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  * Rewarded ads through AppLovin MAX, ported from the Kotlin app's MaxAds: one ad kept loaded, reloaded after each
  * show, failed loads retried with backoff (2, 4 ... 64 s). The result goes to JS when the ad closes, so the game
  * resumes with the reward. "rewardedReady" events tell JS when an ad is (no longer) loaded.
- *
- * legacySave: the Kotlin app's save, so a player who updates keeps their progress.
  */
 @CapacitorPlugin(name = "Native")
 public class NativePlugin extends Plugin implements MaxRewardedAdListener {
@@ -93,16 +89,6 @@ public class NativePlugin extends Plugin implements MaxRewardedAdListener {
             AppLovinSdk.getInstance(getContext()).showMediationDebugger();
             call.resolve();
         });
-    }
-
-    /** The Kotlin app kept its save as one JSON string: SharedPreferences "tapmerge", key "tapmerge.v3". */
-    @PluginMethod
-    public void legacySave(PluginCall call) {
-        SharedPreferences prefs = getContext().getSharedPreferences("tapmerge", Context.MODE_PRIVATE);
-        JSObject r = new JSObject();
-        String save = prefs.getString("tapmerge.v3", null);
-        r.put("save", save != null ? save : JSObject.NULL);
-        call.resolve(r);
     }
 
     private static void resolve(PluginCall call, boolean ok) {

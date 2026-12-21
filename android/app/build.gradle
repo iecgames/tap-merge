@@ -47,9 +47,11 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled false
+            // R8, as the Kotlin app had: ~12 MB less dex. Capacitor, AppLovin and the adapters ship their own keep rules.
+            minifyEnabled true
+            shrinkResources true
             signingConfig hasKeystore ? signingConfigs.release : signingConfigs.debug
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }

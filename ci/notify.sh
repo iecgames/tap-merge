@@ -51,7 +51,7 @@ URL_MANIFEST=""
 [ -n "$MANIFEST" ] && URL_MANIFEST=$(upload "$MANIFEST" "$BASE-AndroidManifest.xml")
 # The Gradle build file stands in for Unity's Packages/manifest.json and mainTemplate.gradle.
 URL_GRADLE=$(upload "$CI_PROJECT_DIR/android/app/build.gradle" "$BASE-build.gradle.txt")
-URL_ICON=$(upload "$CI_PROJECT_DIR/public/art/tap_button.png" "${PROJECT_NORM}-${PRODUCT_NORM}-icon.png")
+URL_ICON=$(upload "$CI_PROJECT_DIR/public/assets/tap_button.png" "${PROJECT_NORM}-${PRODUCT_NORM}-icon.png")
 
 # Commit list since the previous push, at most 10, like the Unity pipeline.
 CHANGES=""

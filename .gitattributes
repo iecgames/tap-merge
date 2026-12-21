@@ -5,3 +5,8 @@ gradlew text eol=lf
 *.png binary
 *.ttf binary
 *.jar binary
+# Generated from the prototype: kept byte for byte (LF) so the sync diff and the patch checks stay exact
+public/proto/** text eol=lf
+src/proto/** text eol=lf
+index.html text eol=lf
+*.mp3 binary

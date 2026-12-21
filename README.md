@@ -1,28 +1,37 @@
 # Tap Merge
 
-Tap-for-coins idle game with a merge board. Built for the web (Preact + TypeScript, Vite) and shipped on Android
-through Capacitor 8, package `com.tap.merge.idle`. Rebuilt from the HTML prototype; rules and numbers are ported 1:1.
-Until 2026-12 the game was a native Kotlin + Jetpack Compose app: that version is in the git history (branch
-`dev/android` before the Capacitor merge); this one is ported from it file by file.
+Tap-for-coins idle game with a merge board, shipped on Android through Capacitor 8 (package `com.tap.merge.idle`).
+The game **is the HTML prototype** (the claude.ai artifact "Tap & Merge prototype"), copied verbatim: same script,
+stylesheet, markup, art and sounds, so the app plays and looks exactly like the prototype. Only the Android shell is
+ours. Earlier versions (native Kotlin + Compose, then a Preact port of it) are in the git history.
 
 ## Layout
 
-- `src/game/` - all rules, pure TypeScript (no DOM), unit-tested in `game.test.ts`.
-  `content.ts` holds levels, chains and constants; `game.ts` the logic; `state.ts` what is saved.
-- `src/ui/` - the UI (Preact). `bridge.ts` gives the logic screen positions and plays the effects (fly, burst,
-  float text, coin shower, bumps) with the Web Animations API, outside Preact.
-- `src/platform/` - save (`localStorage`) and the bridge to the native plugin (`native.ts`).
-- `public/art/*.png` - game art, looked up by id (`<Art id="coin" />`). Keycaps `t1..t5` and eggs `ne1..ne4` are
-  drawn as SVG (`src/ui/art.ts`).
-- `android/` - the Capacitor Android project. `NativePlugin.java`: rewarded ads (AppLovin MAX) and reading the
-  Kotlin app's save.
+- `public/proto/game.js`, `src/proto/game.css`, the markup in `index.html`, `public/assets/**`: **generated** from the
+  prototype by `Tools/sync-prototype.mjs`. Never edit them by hand: change the prototype and sync again.
+  `prototype.json` says which prototype version is in.
+- `src/main.ts`: the app shell. Loads the game, real rewarded ads (`window.TMAds`), Android back button, keeps ad
+  breaks out of the game's "away" timer. `src/platform.css`: local font, safe areas, touch.
+- `src/platform/native.ts` + `android/.../NativePlugin.java`: rewarded ads through AppLovin MAX.
+- `test/prototype.test.mjs`: the copy is whole (script parses, patches applied, every image and sound present).
+
+## Update to the latest prototype
+
+```
+npm run proto -- https://<id>.frame.claudeusercontent.com/_f/current/
+npm test && npm run sync
+```
+
+The frame URL is the artifact page itself (open the artifact in its own tab). The sync downloads the page and every
+asset the game lists, applies the app patches (`PATCHES` in the script; it stops if one no longer applies) and writes
+nothing unless everything was found. Check `git diff --stat`, then build.
 
 ## Run
 
 ```
 npm ci
-npm run dev        # browser, http://localhost:5173 (ads are a 3-second fake countdown there)
-npm test           # game rules (node --test, no extra packages)
+npm run dev        # browser, http://localhost:5173 (ads are the prototype's fake countdown there)
+npm test           # the prototype copy is whole (node --test, no extra packages)
 npm run sync       # type-check, build dist/ and copy it into android/
 cd android && ./gradlew assembleDebug     # or installDebug; open android/ in Android Studio to run it there
 ```
@@ -31,7 +40,8 @@ Node 22.18 or newer. Capacitor 8 needs JDK 21 (Android Studio's own JDK is 25, t
 Gradle at a JDK 21, e.g. Settings > Build Tools > Gradle > Gradle JDK). `android/settings.gradle` lets Gradle fetch
 a JDK 21 toolchain when the machine has none.
 
-Debug builds allow `chrome://inspect` on the WebView; the game is on `window.tm` (`tm.game`).
+Debug builds allow `chrome://inspect` on the WebView. The game's functions are globals there (classic script), e.g.
+`startMega()`; its state `S` is not reachable from outside.
 
 ## CI build
 
@@ -41,7 +51,7 @@ AAB/APK to GCS and posts the build card to Discord.
 
 - `.github/workflows/build-android.yml`: the iecgames build template (as in idle-engine-simulator: pick-build-machine,
   BUILD_CONFIG gate) plus JDK 21 and Node 22; only the build steps call `ci/*.sh`, which replace `ci.zip` (Unity only).
-  `ci/build.sh`: `npm ci`, `npm test`, `npm run build`, `cap sync`, then Gradle in `android/`.
+  `ci/build.sh`: `npm ci`, `npm test`, `npm run build`, `cap sync`, then Gradle in `android/` (release: R8 on).
 - Needs the `BUILD_CONFIG` variable to list `release/aab` (same format as the other games),
   else the job is skipped.
 - Release signing: secrets `TAPMERGE_KEYSTORE_BASE64`, `TAPMERGE_KEYSTORE_PASS`, `TAPMERGE_KEY_ALIAS`,
@@ -51,12 +61,15 @@ AAB/APK to GCS and posts the build card to Discord.
 
 ## Watch out
 
-- Ads: AppLovin MAX rewarded (`android/.../NativePlugin.java`), same SDK version and mediation networks as
-  idle-engine-simulator. The SDK key, ad unit and AdMob app id (`android/app/build.gradle`) are **idle engine's,
-  temporarily**: MAX answers "Ad Unit ID ... is invalid or disabled" for this package, so no ad loads and the game
-  shows "No ad right now". Replace them with this game's own before release. In the browser and in unit tests
-  (`Game.ads == null`) the prototype's 3-second countdown stands in.
-- Save: key `tapmerge.v3` in `localStorage`, same JSON as the Kotlin app. On the first start after updating from the
-  Kotlin app, its save (SharedPreferences `tapmerge`) is copied over (`importLegacySave`).
-- Sizes are the Kotlin app's dp as CSS px. Compose's `size()` is capped by the parent box; where the Kotlin code
-  asked for more (stage art 1.22x, rays 1.16x), the port uses what Compose actually drew.
+- The game script is a classic script on purpose (not a module): its inline `onerror="lyrFb(this)"` needs the
+  prototype's functions as globals. `src/main.ts` adds it after setting up the platform.
+- Ads: every ad in the prototype goes through `fakeAd()`. In the Android app a patch sends it to a real AppLovin MAX
+  rewarded ad; with none loaded the player sees "No ad right now". Internal tests > "Cheat: ads last 3s" keeps the
+  prototype's fake ad in the app too (handy while there is no working ad unit). The SDK key, ad unit and AdMob app id
+  (`android/app/build.gradle`) are **idle engine's, temporarily**: MAX answers "Ad Unit ID ... is invalid or disabled"
+  for this package. Replace them with this game's own before release.
+- The Shop's purchases are the prototype's demo sheet: no Google Play Billing, nothing is charged.
+- Save: `localStorage` key `tapmerge.v3` plus the prototype's other `tapmerge.*` keys. A save without the prototype's
+  `flow` field (the Kotlin app's, the Preact port's) starts fresh, as in the prototype.
+- MuMu's WebView 110 crashes its renderer (and the app) when `dumpsys meminfo` is run on the renderer process: read
+  `/proc/<pid>/smaps_rollup` instead when measuring.
