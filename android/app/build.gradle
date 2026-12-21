@@ -18,6 +18,9 @@ android {
         applicationId "com.my.tiny.keycap"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
+        // ARM only, like the studio's Unity builds: the SDKs' x86 / x86_64 libraries only add size (and the Discord
+        // build card flags x86). Emulators run the ARM libraries through their translation layer.
+        ndk { abiFilters 'armeabi-v7a', 'arm64-v8a' }
         versionCode buildNumber
         versionName "1.0.0"
         aaptOptions {

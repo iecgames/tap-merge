@@ -74,7 +74,11 @@ esac
 
 CAP_VERSION=$(sed -n 's/.*"@capacitor\/android": *"[^0-9]*\([^"]*\)".*/\1/p' "$CI_PROJECT_DIR/package.json" | head -1)
 
-# No native code: the APK runs on every ABI, so the 32/64-bit checks pass by construction.
+# Native libraries come from the SDKs (AppLovin, Firebase, ...): the ABI checks read the APK's lib/ folders, as
+# ci.zip's get_manifest_info.sh does for Unity builds.
+ABIS=$(unzip -Z1 "$BUILD_FOLDER/universal.apk" 2>/dev/null | grep '^lib/' | cut -d/ -f2 | sort -u)
+has_abi() { echo "$ABIS" | grep -qx "$1" && echo true || echo false; }
+IS_V7=$(has_abi armeabi-v7a); IS_64=$(has_abi arm64-v8a); IS_86=$(has_abi x86)
 JSON_DATA="\"status\": \"${STATUS_SUCCESS:-success}\", "
 JSON_DATA+="\"pipeline_url\": \"${CI_PIPELINE_URL:-}\", "
 JSON_DATA+="\"url_aab\": \"${URL_AAB}\", "
@@ -87,9 +91,9 @@ JSON_DATA+="\"bundle_id\": \"${BUNDLE_ID}\", "
 JSON_DATA+="\"target_sdk_version\": ${TARGET_SDK:-0}, "
 JSON_DATA+="\"google_billing_version\": \"\", "
 JSON_DATA+="\"debuggable\": ${IS_DEBUGGABLE}, "
-JSON_DATA+="\"is_armv7\": true, "
-JSON_DATA+="\"is_64bit\": true, "
-JSON_DATA+="\"is_x86\": true, "
+JSON_DATA+="\"is_armv7\": ${IS_V7}, "
+JSON_DATA+="\"is_64bit\": ${IS_64}, "
+JSON_DATA+="\"is_x86\": ${IS_86}, "
 JSON_DATA+="\"is_debugkey\": ${IS_DEBUGKEY}, "
 JSON_DATA+="\"channel_name\": ${CHANNEL}, "
 JSON_DATA+="\"icon_url\": \"${URL_ICON}\", "
