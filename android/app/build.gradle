@@ -24,11 +24,11 @@ android {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
-        // AppLovin MAX. Watch out: idle-engine-simulator's SDK key, rewarded unit and AdMob app (temporary, as in
-        // the Kotlin app): replace them with this game's own before release.
+        // AppLovin MAX and AdMob: this game's own ids, from the MTK checklist (Applovin Android ID / Reward ID,
+        // Admob ID Android). The SDK key is the studio account's, shared by every game.
         buildConfigField "String", "MAX_SDK_KEY", '"HcGLca2V78QtCG23tsGZl-AXiq9RncI2DZNq9QJGTk7m_Apt04Rm2bImPSCA3UDG3b5C0PTZ8bJ7m7_nBQWE0p"'
-        buildConfigField "String", "MAX_REWARDED_ID", '"6cb32f5635bf4849"'
-        manifestPlaceholders = [admobAppId: "ca-app-pub-3712111015896677~3101633642"]
+        buildConfigField "String", "MAX_REWARDED_ID", '"252e4f2588c9287d"'
+        manifestPlaceholders = [admobAppId: "ca-app-pub-3712111015896677~6212137123"]
     }
 
     buildFeatures {

@@ -67,9 +67,8 @@ AAB/APK to GCS and posts the build card to Discord.
   prototype's functions as globals. `src/main.ts` adds it after setting up the platform.
 - Ads: every ad in the prototype goes through `fakeAd()`. In the Android app a patch sends it to a real AppLovin MAX
   rewarded ad; with none loaded the player sees "No ad right now". Internal tests > "Cheat: ads last 3s" keeps the
-  prototype's fake ad in the app too (handy while there is no working ad unit). The SDK key, ad unit and AdMob app id
-  (`android/app/build.gradle`) are **idle engine's, temporarily**: MAX answers "Ad Unit ID ... is invalid or disabled"
-  for this package. Replace them with this game's own before release.
+  prototype's fake ad in the app too. The rewarded unit and AdMob app id (`android/app/build.gradle`) are this game's,
+  from the checklist; the inter and banner units there are not used (the prototype has no such placements).
 - The Shop's purchases are the prototype's demo sheet: no Google Play Billing, nothing is charged.
 - Save: `localStorage` key `tapmerge.v3` plus the prototype's other `tapmerge.*` keys. A save without the prototype's
   `flow` field (the Kotlin app's, the Preact port's) starts fresh, as in the prototype.

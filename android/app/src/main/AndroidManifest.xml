@@ -9,7 +9,7 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
-        <!-- Required by the Google (AdMob) MAX adapter; idle-engine-simulator's AdMob app for now (build.gradle). -->
+        <!-- Required by the Google (AdMob) MAX adapter; the id is in build.gradle. -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="${admobAppId}" />
