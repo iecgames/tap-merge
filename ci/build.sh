@@ -26,17 +26,22 @@ yes | "$SDKMANAGER" --licenses > /dev/null || true
 "$SDKMANAGER" --install "platforms;android-36" "build-tools;$CCB_BUILD_TOOLS" > /dev/null
 
 # ---- release signing ----
-# Needs all four secrets; otherwise Gradle signs with the debug key (fine for test builds,
-# the Discord card then shows "debug key").
+# The studio convention (ci.zip BuildCommand.cs): the repo secret ANDROID_KEYSTORE_BASE64 holds the
+# keystore, BUILD_CONFIG names it per branch (keystoreName, e.g. mytinykeycap.keystore), and the name
+# without .keystore is the store password, the alias and the key password.
+# Either one missing: Gradle signs with the debug key (fine for test builds; the Discord card says so).
 unset ANDROID_KEYSTORE_PATH
-if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ] && [ -n "${ANDROID_KEYSTORE_PASS:-}" ] && [ -n "${ANDROID_KEY_ALIAS:-}" ]; then
+KEYSTORE_NAME_CFG=$(branch_config keystoreName | tr -d '"')
+if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ] && [ -n "$KEYSTORE_NAME_CFG" ] && [ "$KEYSTORE_NAME_CFG" != null ]; then
     ANDROID_KEYSTORE_PATH="$CI_PROJECT_DIR/release.keystore"
     echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
-    : "${ANDROID_KEY_PASS:=$ANDROID_KEYSTORE_PASS}"
-    export ANDROID_KEYSTORE_PATH ANDROID_KEY_PASS
-    echo "Release keystore written, alias $ANDROID_KEY_ALIAS"
+    ANDROID_KEYSTORE_PASS="${KEYSTORE_NAME_CFG%.keystore}"
+    ANDROID_KEY_ALIAS="$ANDROID_KEYSTORE_PASS"
+    ANDROID_KEY_PASS="$ANDROID_KEYSTORE_PASS"
+    export ANDROID_KEYSTORE_PATH ANDROID_KEYSTORE_PASS ANDROID_KEY_ALIAS ANDROID_KEY_PASS
+    echo "Release keystore written: $KEYSTORE_NAME_CFG"
 else
-    echo "No release keystore secrets: signing with the debug key"
+    echo "ANDROID_KEYSTORE_BASE64 or keystoreName missing: signing with the debug key"
 fi
 
 # ---- web bundle: rules tests, type check, Vite build, copied into android/ ----

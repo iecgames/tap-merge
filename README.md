@@ -1,6 +1,7 @@
-# Tap Merge
+# My Tiny Keycap (repo tap-merge)
 
-Tap-for-coins idle game with a merge board, shipped on Android through Capacitor 8 (package `com.tap.merge.idle`).
+Tap-for-coins idle game with a merge board, shipped on Android through Capacitor 8 (package `com.my.tiny.keycap`,
+checklist: https://docs.google.com/spreadsheets/d/1TSOh32dDzPg2v8ZZQa5jf_DIeR08EwSxRatcZSqfGYw).
 The game **is the HTML prototype** (the claude.ai artifact "Tap & Merge prototype"), copied verbatim: same script,
 stylesheet, markup, art and sounds, so the app plays and looks exactly like the prototype. Only the Android shell is
 ours. Earlier versions (native Kotlin + Compose, then a Preact port of it) are in the git history.
@@ -53,9 +54,10 @@ AAB/APK to GCS and posts the build card to Discord.
   BUILD_CONFIG gate) plus JDK 21 and Node 22; only the build steps call `ci/*.sh`, which replace `ci.zip` (Unity only).
   `ci/build.sh`: `npm ci`, `npm test`, `npm run build`, `cap sync`, then Gradle in `android/` (release: R8 on).
 - Needs the `BUILD_CONFIG` variable to list `release/aab` (same format as the other games),
-  else the job is skipped.
-- Release signing: secrets `TAPMERGE_KEYSTORE_BASE64`, `TAPMERGE_KEYSTORE_PASS`, `TAPMERGE_KEY_ALIAS`,
-  `TAPMERGE_KEY_PASS`. Without them the build is signed with the debug key.
+  else the job is skipped. Its `channelName` is the Discord channel of the build card (`my_tiny_keycap`).
+- Release signing, the studio convention: secret `ANDROID_KEYSTORE_BASE64` holds the keystore and `keystoreName` in
+  `BUILD_CONFIG` names it (`mytinykeycap.keystore`); the name without `.keystore` is store password, alias and key
+  password. Either one missing: the build is signed with the debug key.
 - `versionCode` = workflow run number.
 - First run on a machine installs the Android SDK into `~/android-sdk` (kept for later runs).
 

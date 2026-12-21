@@ -180,11 +180,9 @@ jobs:
       VERSION_BUILD_VAR: ${{ github.run_number }}
       BUILD_CONFIG: ${{ vars.BUILD_CONFIG }}
       CHECKLIST_URL: ${{ vars.CHECKLIST_URL }}
-      # Release signing; all optional. Missing -> signed with the debug key.
-      ANDROID_KEYSTORE_BASE64: ${{ secrets.TAPMERGE_KEYSTORE_BASE64 }}
-      ANDROID_KEYSTORE_PASS: ${{ secrets.TAPMERGE_KEYSTORE_PASS }}
-      ANDROID_KEY_ALIAS: ${{ secrets.TAPMERGE_KEY_ALIAS }}
-      ANDROID_KEY_PASS: ${{ secrets.TAPMERGE_KEY_PASS }}
+      # Release signing, as in every studio repo: the keystore in this secret, its name in BUILD_CONFIG
+      # (keystoreName), which is also its password. Missing -> signed with the debug key.
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
 
     steps:
       - name: Checkout

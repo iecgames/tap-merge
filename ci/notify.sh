@@ -32,7 +32,8 @@ CERT=$(keytool -printcert -jarfile "$BUILD_FOLDER/${BUILD_NAME}.aab" 2>/dev/null
 IS_DEBUGKEY=false
 echo "$CERT" | grep -q "Android Debug" && IS_DEBUGKEY=true
 KEYSTORE_SHA1=$(echo "$CERT" | grep -m1 "SHA1:" | awk '{for(i=2; i<=NF; ++i) printf "%s ", $i; print ""}' | sed 's/[[:space:]]*$//')
-if [ "$IS_DEBUGKEY" = true ]; then KEYSTORE_NAME="debug"; else KEYSTORE_NAME="${ANDROID_KEY_ALIAS:-release}"; fi
+KEYSTORE_NAME=$(branch_config keystoreName | tr -d '"')
+if [ "$IS_DEBUGKEY" = true ]; then KEYSTORE_NAME="debug"; elif [ -z "$KEYSTORE_NAME" ] || [ "$KEYSTORE_NAME" = null ]; then KEYSTORE_NAME="release"; fi
 
 PROJECT_NORM=$(normalize_name "$CI_PROJECT_NAME")
 PRODUCT_NORM=$(normalize_name "$APP_NAME_RAW")

@@ -2,7 +2,7 @@ apply plugin: 'com.android.application'
 
 // CI sets VERSION_BUILD_VAR to the run number, like the Unity pipelines do.
 def buildNumber = (System.getenv("VERSION_BUILD_VAR") ?: "1").toInteger()
-// Release signing comes from the environment (ci/build.sh writes the keystore).
+// Release signing comes from the environment (ci/build.sh writes the keystore from ANDROID_KEYSTORE_BASE64).
 // Without it the release build is signed with the debug key, which is fine for test builds.
 def keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 def hasKeystore = keystorePath != null && !keystorePath.isBlank() && file(keystorePath).exists()
@@ -14,7 +14,8 @@ android {
     if (System.getenv("ANDROID_BUILD_TOOLS")) buildToolsVersion = System.getenv("ANDROID_BUILD_TOOLS")
 
     defaultConfig {
-        applicationId "com.tap.merge.idle"
+        // Store identity from the MTK checklist. namespace stays: it only names the Java package.
+        applicationId "com.my.tiny.keycap"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode buildNumber

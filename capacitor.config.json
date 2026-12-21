@@ -1,6 +1,6 @@
 {
-  "appId": "com.tap.merge.idle",
-  "appName": "Tap Merge",
+  "appId": "com.my.tiny.keycap",
+  "appName": "My Tiny Keycap",
   "webDir": "dist",
   "loggingBehavior": "debug",
   "backgroundColor": "#D9D3F5",
