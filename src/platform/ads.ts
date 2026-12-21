@@ -19,7 +19,7 @@
 //
 // Events (Firebase + Facebook): show_full_ad, sfa_position, show_reward_ad, sra_position, reward_N (5 ... 95),
 // ad_not_ready; the plugin adds the ad revenue events (rev_*_ad, rev_all_ad, ad_impression) and Adjust revenue.
-import { Native, type EventParams, type NativeAds } from "./native.ts";
+import { Native, onNative, type EventParams, type NativeAds } from "./native.ts";
 import { SFA_DEFAULTS, openInter, parseSfa, winInter, type SfaParams, type SfaState } from "./sfa.ts";
 
 /** Kept between launches (Sand Jam: PlayerData / PlayerSecret). */
@@ -68,7 +68,8 @@ export class AdPolicy {
       if (document.visibilityState === "visible" && !this.ads.showing) { this.s.playSec++; if (this.s.playSec % 10 === 0) this.save(); }
     }, 1000);
     document.addEventListener("visibilitychange", () => this.save());
-    void Native.addListener("remoteConfig", () => this.readRemote());
+    // Read again once listening: a fetch that finished before the listener was added is not missed.
+    void onNative("remoteConfig", () => this.readRemote()).then(() => this.readRemote());
     this.readRemote();
   }
 
@@ -142,7 +143,7 @@ export class AdPolicy {
   /** isPlayScreen: true when the play screen is in front with nothing over it. */
   startBanner(isPlayScreen: () => boolean) {
     this.wantBanner = isPlayScreen;
-    void Native.addListener("banner", (e) => {
+    void onNative("banner", (e) => {
       document.documentElement.style.setProperty("--banner-h", `${e.height}px`);
     });
     // Cheap enough: a few class checks every 300 ms; MutationObserver on the whole game would fire on every tap.

@@ -6,6 +6,7 @@ import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.WebViewListener;
 
 /** The game is the web bundle (src/, built into assets/public); this activity hosts it and the "Native" plugin. */
 public class MainActivity extends BridgeActivity {
@@ -16,6 +17,13 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(NativePlugin.class);
+        // Capacitor drops every plugin listener when the page starts (Bridge.reset in onPageStarted). On a first launch
+        // the busy main thread runs that callback after the game's script has already added its listeners (back button,
+        // ad readiness, Remote Config), so they were lost until the next launch. JS waits for this before adding them.
+        bridgeBuilder.addWebViewListener(new WebViewListener() {
+            @Override
+            public void onPageStarted(WebView webView) { NativePlugin.pageStarted(); }
+        });
         super.onCreate(savedInstanceState);
         // Debug builds: chrome://inspect for the WebView (capacitor.config keeps it off otherwise).
         if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true);

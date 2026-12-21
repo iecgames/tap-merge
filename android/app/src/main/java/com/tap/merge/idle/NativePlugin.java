@@ -68,6 +68,23 @@ public class NativePlugin extends Plugin {
     private final Handler main = new Handler(Looper.getMainLooper());
     private boolean sdkReady;
 
+    // ------------------------------------------------------- page started
+    // Main thread only. True once Capacitor has reset the plugins' listeners for the page (see MainActivity).
+    private static boolean pageStarted;
+    private static final List<PluginCall> pageWaiters = new ArrayList<>();
+
+    static void pageStarted() {
+        pageStarted = true;
+        for (PluginCall c : pageWaiters) c.resolve();
+        pageWaiters.clear();
+    }
+
+    /** Resolves once listeners added from now on are kept: src/platform/native.ts adds every listener after it. */
+    @PluginMethod
+    public void pageReady(PluginCall call) {
+        main.post(() -> { if (pageStarted) call.resolve(); else pageWaiters.add(call); });
+    }
+
     @Override
     public void load() {
         // Like the Kotlin MainActivity: the SDKs start with the activity, not when JS gets round to it.

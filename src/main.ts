@@ -4,7 +4,7 @@
 // game's "away" timer out of ad breaks.
 import { App } from "@capacitor/app";
 import { AdPolicy } from "./platform/ads.ts";
-import { Native, NativeAds, isNative } from "./platform/native.ts";
+import { Native, NativeAds, isNative, pageReady } from "./platform/native.ts";
 import "./proto/frame.css"; // the artifact frame's base style, under the game's as in the artifact
 import "./proto/game.css";
 import "./platform.css";
@@ -83,7 +83,7 @@ if (isNative) {
   document.addEventListener("visibilitychange", (e) => {
     if (ads.showing || performance.now() - ads.endedAt < 1500) e.stopImmediatePropagation();
   }, true);
-  void App.addListener("backButton", () => { if (!back()) void App.minimizeApp(); });
+  void pageReady.then(() => App.addListener("backButton", () => { if (!back()) void App.minimizeApp(); }));
 }
 
 startGame();

@@ -23,6 +23,8 @@ interface NativeApi {
   openPrivacyPolicy(): Promise<void>;
   /** Settings > Contact us: a mail to the checklist's support address with the app version and device. */
   contactSupport(): Promise<void>;
+  /** Resolves once Capacitor has reset the plugins' listeners for this page: add listeners only after it. */
+  pageReady(): Promise<void>;
   addListener(event: "rewardedReady", fn: (e: { ready: boolean; inter: boolean }) => void): Promise<PluginListenerHandle>;
   /** height = CSS px to keep free at the bottom for the banner. */
   addListener(event: "banner", fn: (e: { height: number }) => void): Promise<PluginListenerHandle>;
@@ -31,6 +33,12 @@ interface NativeApi {
 
 export const isNative = Capacitor.isNativePlatform();
 export const Native = registerPlugin<NativeApi>("Native");
+
+/** Capacitor drops plugin listeners when the page starts; on a first launch that comes after this script has run.
+ *  Every addListener (Native's and App's back button) goes through here so none is lost. */
+export const pageReady: Promise<void> = isNative ? Native.pageReady().catch(() => {}) : Promise.resolve();
+export const onNative: NativeApi["addListener"] = ((event: never, fn: never) =>
+  pageReady.then(() => Native.addListener(event, fn))) as NativeApi["addListener"];
 
 /** Ads of the native app. ready() must answer at once, so readiness is kept from the plugin's events. */
 export class NativeAds {
@@ -43,7 +51,7 @@ export class NativeAds {
 
   constructor() {
     const set = (e: { ready: boolean; inter: boolean }) => { this.loaded = e.ready; this.interLoaded = e.inter; };
-    void Native.addListener("rewardedReady", set);
+    void onNative("rewardedReady", set);
     const poll = () => Native.isRewardedReady().then(set, () => {});
     poll();
     // Safety net in case an event is missed (the WebView was paused while the SDK loaded).
