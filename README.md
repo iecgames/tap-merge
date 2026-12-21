@@ -88,7 +88,8 @@ AAB/APK to GCS and posts the build card to Discord.
   values are in `android/app/build.gradle`.
 - Banner: written (bottom, white, only on the play screen) but switched off in `src/main.ts` (`BANNER_ON`): on the
   emulator MAX never answered its load.
-- The Shop's purchases are the prototype's demo sheet: no Google Play Billing, nothing is charged.
+- No paid offers: the Shop has only the free diamond (rewarded ad). The prototype's demo purchase sheet (`iapSheet`)
+  is not called by this version; the sync warns if a later one calls it, so its paid offers get hidden before shipping.
 - Save: `localStorage` key `keycap.v1`. Saves of the older Tap & Merge prototype (`tapmerge.v3`) are not read: the
   game starts fresh.
 - MuMu's WebView 110 crashes its renderer (and the app) when `dumpsys meminfo` is run on the renderer process: read

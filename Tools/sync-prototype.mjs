@@ -176,6 +176,9 @@ async function main() {
     source: isUrl(src) ? src : "(local file)", version: version || null, synced: new Date().toISOString().slice(0, 10),
     sha256: createHash("sha256").update(html).digest("hex"), title, assets: files.length,
   }, null, 2) + "\n");
+  // The app sells nothing yet (no Google Play Billing): paid offers stay out. The prototype's demo sheet must not be used.
+  const sales = js.split("iapSheet(").length - 2;
+  if (sales > 0) console.warn(`WARNING: the prototype calls its demo purchase sheet iapSheet() ${sales} time(s): hide those paid offers in the app (a patch) before shipping.`);
   console.log(`prototype "${title}"${version ? " " + version : ""}: game.js ${game.length} B, css ${css.length} B, ${files.length} assets (${changed} new or changed)`);
 }
 
