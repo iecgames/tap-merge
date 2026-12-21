@@ -21,16 +21,11 @@ const click = (s: string) => { const el = $(s); if (!el) return false; el.click(
 
 /** Android back: closes the top layer the way its own button would. False = nothing open (the app goes to the background). */
 function back(): boolean {
-  if (click(".iap .iapcancel")) return true; // demo purchase sheet
-  if (shown("#dlg", "show")) { click("#dcard .dbtns .buy.gray"); return true; } // Close / Cancel / Back / No thanks; an ad countdown stays
-  if (shown("#reveal", "show") || shown("#perkov", "show")) return true; // locked: only their own buttons close them
+  if (shown("#iap", "show")) return click("#iapcancel"); // demo purchase sheet
+  if (shown("#adov", "show")) return true; // the browser's fake ad: only its own button closes it
+  if (shown("#dlg", "show")) { click("#dcard .dbtns .buy.gray"); return true; } // Close / Quit / Claim; a dialog without one stays
+  if (shown("#boss", "show")) return click("#bclose"); // asks before leaving the fight
   if (shown("#coll", "open")) return click("#cclose");
-  const dual = shown("#app", "dual");
-  if (dual) { // Dual flow: Shop / Merge / Locked are tabs; back goes to the Key tab
-    const on = $("#nav .ntab.on")?.dataset.v;
-    if (on && on !== "key") return click('#nav .ntab[data-v="key"]');
-    return false;
-  }
   if (shown("#shop", "open")) return click("#sclose");
   if (shown("#merge", "open")) return click("#mclose");
   return false;
@@ -39,21 +34,18 @@ function back(): boolean {
 /** The play screen with nothing over it: where the banner shows (Sand Jam: ScreenInGame without a popup). */
 function addSettingsLinks() {
   if ($("#dcard h2")?.textContent?.trim() !== "Settings" || $("#privbtn")) return;
-  const btns = $("#dcard .dbtns");
+  const btns = $("#dcard .dbtns"); // the game's own Settings buttons look the same (buy gray, 40 px)
   if (!btns) return;
   btns.insertAdjacentHTML("beforebegin",
-    '<button class="buy devbtn" id="privbtn">Privacy Policy</button><button class="buy devbtn" id="mailbtn">Contact us</button>');
+    '<button class="buy gray" id="privbtn" style="margin-top:10px;height:40px">Privacy Policy</button>' +
+    '<button class="buy gray" id="mailbtn" style="margin-top:10px;height:40px">Contact us</button>');
   $("#privbtn")!.onclick = () => { void Native.openPrivacyPolicy().catch(() => {}); };
   $("#mailbtn")!.onclick = () => { void Native.contactSupport().catch(() => {}); };
 }
 
 function isPlayScreen(): boolean {
-  if (shown("#dlg", "show") || shown("#reveal", "show") || shown("#perkov", "show") || $(".iap")) return false;
-  if (["#shop", "#coll", "#merge", "#lockv"].some((s) => shown(s, "open"))) return false;
-  if (shown("#app", "dual")) {
-    const on = $("#nav .ntab.on")?.dataset.v;
-    if (on && on !== "key" && on !== "pet") return false;
-  }
+  if (["#dlg", "#iap", "#adov", "#boss"].some((s) => shown(s, "show"))) return false;
+  if (["#shop", "#coll", "#merge"].some((s) => shown(s, "open"))) return false;
   return !!$("#app");
 }
 
@@ -71,12 +63,12 @@ if (isNative) {
     ready: () => { const r = ads.ready(); if (!r) policy.rewardNotReady(); return r; },
     show: (placement) => ads.show(placement).then((ok) => { policy.rewardShown(placement, ok); return ok; }),
   };
-  // Interstitial at the end of a level: the button of the game's level-clear dialog (Sand Jam: Win > Next).
+  // Interstitial at the end of a level: the button of the game's "Boss defeated!" dialog (Sand Jam: Win > Next).
   // Capture phase: read the dialog's title before the game's own handler replaces it.
   document.addEventListener("click", (e) => {
     const bt = (e.target as HTMLElement | null)?.closest?.("#dcard .dbtns button");
     const title = $("#dcard h2")?.textContent?.trim();
-    if (bt && (title === "Level clear!" || title === "All pets home!")) setTimeout(() => policy.levelWin(), 400);
+    if (bt && title === "Boss defeated!") setTimeout(() => policy.levelWin(), 400);
   }, true);
   // Settings: Privacy Policy and Contact us, as in Sand Jam's PopupSetting (ServicesConfig privacyPolicy / emailSupport).
   // The game builds its dialogs from strings, so the two buttons are added after any tap that opens Settings.

@@ -1,7 +1,7 @@
 // When ads show, ported from the studio's Unity Services module as Sand Jam ships it (ServicesController,
 // _BaseBehaviour.GetShowFullAdsCondition, AdsController, PopupLevelWin):
 //
-// Interstitial ("SFA") at the end of a level, when the player taps the "Level clear!" button (Sand Jam: Win > Next),
+// Interstitial ("SFA") at the end of a level, when the player taps the "Boss defeated!" button (Sand Jam: Win > Next),
 // only if all of these hold (defaults; Remote Config key MTK_SFA_Parameters overrides them, same field names):
 //   - lifetime foreground play time >= MinPlayTimeSec (2400 s);
 //   - no rewarded ad in the last TimeCooldownSfaAfterRa1 s (120) this session;
@@ -42,7 +42,8 @@ function loadSaved(): Saved {
 
 /** The game's current level, from its own save (the game's state is not global). */
 function gameLevel(): number {
-  try { return Number(JSON.parse(localStorage.getItem("tapmerge.v3") || "{}").stage) || 1; } catch { return 1; }
+  // keycap.v1: stage 1 / 2 (the 1-key and 2-key core, each ends in a boss fight), loop = rounds of both done.
+  try { const o = JSON.parse(localStorage.getItem("keycap.v1") || "{}"); return (Number(o.loop) || 0) * 2 + (Number(o.stage) || 1); } catch { return 1; }
 }
 
 export function logEvent(name: string, params: EventParams = {}, value = 1) {

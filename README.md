@@ -2,9 +2,11 @@
 
 Tap-for-coins idle game with a merge board, shipped on Android through Capacitor 8 (package `com.my.tiny.keycap`,
 checklist: https://docs.google.com/spreadsheets/d/1TSOh32dDzPg2v8ZZQa5jf_DIeR08EwSxRatcZSqfGYw).
-The game **is the HTML prototype** (the claude.ai artifact "Tap & Merge prototype"), copied verbatim: same script,
+The game **is the HTML prototype** (the claude.ai artifact "Keycap Merge Test",
+https://claude.ai/artifact/EJ4LSg7qDDp5ZvvvrBtxqE), copied verbatim: same script,
 stylesheet, markup, art and sounds, so the app plays and looks exactly like the prototype. Only the Android shell is
-ours. Earlier versions (native Kotlin + Compose, then a Preact port of it) are in the git history.
+ours, plus a few app patches: real ads, no internal tests or cheats. Earlier versions (native Kotlin + Compose, a
+Preact port of it, then the older "Tap & Merge prototype") are in the git history.
 
 ## Layout
 
@@ -63,18 +65,19 @@ AAB/APK to GCS and posts the build card to Discord.
 
 ## Watch out
 
-- The game script is a classic script on purpose (not a module): its inline `onerror="lyrFb(this)"` needs the
-  prototype's functions as globals. `src/main.ts` adds it after setting up the platform.
+- The game script stays a classic script, as the prototype runs it (its own IIFE keeps its names private).
+  `src/main.ts` adds it after setting up the platform.
 - Ads: every ad in the prototype goes through `fakeAd()`. In the Android app a patch sends it to a real AppLovin MAX
-  rewarded ad; with none loaded the player sees "No ad right now". Internal tests > "Cheat: ads last 3s" keeps the
-  prototype's fake ad in the app too.
+  rewarded ad; with none loaded the player sees "No ad right now" (a lost boss fight gets its "You lose" dialog back).
+- No tests in the app: patches take out Settings > Internal tests (cheats, 3-second ads) and the hold-to-auto-click
+  cheat. The browser build (`npm run dev`) is the prototype as is.
 - SDKs, set up like the studio's Unity Services module in Sand Jam; all ids are in `android/app/build.gradle`, from
   the checklist: AppLovin MAX (rewarded, interstitial, banner) with Amazon APS pre-bid (banner slot only), Firebase
   Analytics + Remote Config (`android/app/google-services.json`), Adjust (attribution + ad revenue), Facebook app
   events. Events: `rev_banner_ad` / `rev_full_ad` / `rev_reward_ad`, `rev_all_ad`, `ad_impression`, `show_full_ad`,
   `sfa_position`, `show_reward_ad`, `sra_position`, `reward_N`, `ad_not_ready`, each with `count`, `Dx`, `Dy`,
   `cumulative_revenue`, `remote_ab_name`; a Facebook purchase of the ad revenue every 10 ads.
-- Interstitial: after the "Level clear!" button, with Sand Jam's rules (`src/platform/sfa.ts`, tested in
+- Interstitial: after the "Boss defeated!" button, with Sand Jam's rules (`src/platform/sfa.ts`, tested in
   `test/sfa.test.mjs`): 40 min of lifetime play, 120 s between inters and after a rewarded ad, Remote Config key
   `MTK_SFA_Parameters` (same fields as Sand Jam's `SWCP_SFA_Parameters`).
 - Settings has Privacy Policy (`PRIVACY_POLICY_URL`) and Contact us (a mail to `SUPPORT_EMAIL` with the app version
@@ -83,7 +86,7 @@ AAB/APK to GCS and posts the build card to Discord.
 - Banner: written (bottom, white, only on the play screen) but switched off in `src/main.ts` (`BANNER_ON`): on the
   emulator MAX never answered its load.
 - The Shop's purchases are the prototype's demo sheet: no Google Play Billing, nothing is charged.
-- Save: `localStorage` key `tapmerge.v3` plus the prototype's other `tapmerge.*` keys. A save without the prototype's
-  `flow` field (the Kotlin app's, the Preact port's) starts fresh, as in the prototype.
+- Save: `localStorage` key `keycap.v1`. Saves of the older Tap & Merge prototype (`tapmerge.v3`) are not read: the
+  game starts fresh.
 - MuMu's WebView 110 crashes its renderer (and the app) when `dumpsys meminfo` is run on the renderer process: read
   `/proc/<pid>/smaps_rollup` instead when measuring.

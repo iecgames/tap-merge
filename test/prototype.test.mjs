@@ -30,6 +30,6 @@ test("every image and sound the game loads is in public/assets", () => {
 
 test("index.html holds the game's markup and loads the app shell", () => {
   const html = read("index.html");
-  for (const id of ["app", "stage", "merge", "board", "dlg", "reveal", "shop", "coll", "nav"]) assert.match(html, new RegExp(`id="${id}"`));
+  for (const id of ["app", "stage", "merge", "board", "dlg", "shop", "coll", "boss", "iap"]) assert.match(html, new RegExp(`id="${id}"`));
   assert.match(html, /src="\/src\/main\.ts"/);
 });

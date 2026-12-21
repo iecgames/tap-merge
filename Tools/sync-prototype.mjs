@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Copies the Tap & Merge HTML prototype (the claude.ai artifact) into the app, verbatim.
+// Copies the Keycap Merge HTML prototype (the claude.ai artifact) into the app, verbatim.
 //
 //   npm run proto -- <frame url | saved .html>   (= node Tools/sync-prototype.mjs ...)
 //   node Tools/sync-prototype.mjs <frame url | saved .html> [--assets <folder or url>]
@@ -9,10 +9,9 @@
 //   public/proto/game.js   the game script, plus the app patches below (each one must apply, else nothing is written)
 //   src/proto/game.css     the prototype's stylesheet, unchanged
 //   index.html             the prototype's markup inside the app's <head>
-//   public/assets/**       every PNG the game lists in ART, and the click sounds (assets/sfx)
+//   public/assets/**       every PNG the game can load (NEWART + fallbacks), and the click sounds (assets/sfx)
 //   prototype.json         where and when it came from
-// The game script is a classic script (sloppy mode) on purpose: its inline onerror="lyrFb(this)" needs the
-// block's functions to be globals, which a module would not give.
+// The game script stays a classic script, as the prototype runs it (its own IIFE keeps its names private).
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -24,36 +23,29 @@ const isUrl = (s) => /^https?:\/\//.test(s);
 /** App patches to the game script: [why, find, replace]. Keep this list short: everything else stays the prototype. */
 export const PATCHES = [
   [
-    "real rewarded ads in the Android app (window.TMAds, src/main.ts); the browser and the 3-second ad cheat keep the prototype's fake ad",
+    "real rewarded ads in the Android app (window.TMAds, src/main.ts); the browser keeps the prototype's fake ad",
     "function fakeAd(msg, done) {\n",
-    `/* [app] Android app: a real rewarded ad (AppLovin MAX) instead of the prototype countdown. Same 30s cooldown after it. */
+    `/* [app] Android app: a real rewarded ad (AppLovin MAX) instead of the prototype's fake ad. No ad or no reward: a lost
+   boss fight gets its "You lose" dialog back, so the player is never left without a way on. */
 function nativeAd(msg, done) {
-  const tr = cur;
-  if (!window.TMAds.ready()) { showDialog(\`<h2>No ad right now</h2><div class="bigem">\${art('ad')}</div><p>Try again in a moment.</p>\`, [{ t: 'OK', cls: 'gray' }]); return; }
-  window.TMAds.show(msg).then(ok => {
-    adCdEnd = performance.now() + 30000;
-    if (!ok) return;
-    markValue(); S.adN = (S.adN || 0) + 1; withTrack(tr, done);
-  });
+  const again = () => { if (B && B.phase === 'lost') loseDlg(); };
+  if (!window.TMAds.ready()) { dlg(\`<h2>No ad right now</h2><div class="bigart">\${A('ad')}</div><p>Try again in a moment.</p>\`, [{ t: 'OK', cls: 'gray', cb: again }]); return; }
+  adOpen = true;
+  window.TMAds.show(msg).then(ok => { adOpen = false; if (ok) { if (done) done(); } else again(); });
 }
 function fakeAd(msg, done) {
-  if (window.TMAds && !ad3On()) { nativeAd(msg, done); return; } /* [app] */
+  if (window.TMAds) { if (!adOpen) nativeAd(msg, done); return; } /* [app] */
 `,
   ],
   [
-    "no internal tests in the app: Settings loses its Internal tests button (cheats, flow switch, perks toggle, sound picker)",
-    `<button class="buy devbtn" id="testsbtn">Internal tests</button>`,
+    "no internal tests in the app: Settings loses its Internal tests button (cheats, 3-second ads, hold to auto click)",
+    `<button class="buy gray" id="testsbtn" style="margin-top:10px;height:40px">Internal tests</button>`,
     "<!-- [app] no internal tests -->",
   ],
   [
     "no hold-to-auto-click cheat in the app, even when a tester had it on",
-    "holdOn = () => { try { return localStorage.getItem(HOLD_KEY) === '1'; } catch (e) { return false; } };",
-    "holdOn = () => false; /* [app] no internal cheats */",
-  ],
-  [
-    "no 3-second ad cheat in the app: always the real rewarded ad",
-    "ad3On = () => { try { return localStorage.getItem(AD3_KEY) === '1'; } catch (e) { return false; } };",
-    "ad3On = () => false; /* [app] no internal cheats */",
+    "if (S.hold) { holdOn = true;",
+    "if (S.hold && !window.TMAds) { /* [app] no cheats in the app */ holdOn = true;",
   ],
 ];
 
@@ -68,7 +60,9 @@ export function applyPatches(js) {
 
 /** Splits the artifact page into its stylesheet, body markup and game script (the frame runtime is left out). */
 export function splitPage(html) {
-  const styles = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]);
+  // The frame runtime injects its own <style> in front of the page's <title>: only the page's own count.
+  const own = html.slice(Math.max(0, html.indexOf("</title>")));
+  const styles = [...own.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]);
   if (styles.length !== 1) throw new Error(`expected 1 <style>, found ${styles.length}`);
   const b0 = html.indexOf("<body"), b1 = html.lastIndexOf("</body>");
   if (b0 < 0 || b1 < 0) throw new Error("no <body>");
@@ -80,15 +74,21 @@ export function splitPage(html) {
   return { css: styles[0].trim() + "\n", markup, js: scripts[0], title };
 }
 
-/** PNG ids the game loads from assets/ (its ART set) and the click-sound profiles (keys of SND). */
+/**
+ * Files the game loads from assets/: its new art (NEWART, assets/new/<id>.png, minus the ids BLOCKED keeps from
+ * loading), the older art its fallbacks name (F('<id>') = assets/<id>.png) and the click sounds of every profile.
+ */
 export function assetList(js) {
-  const art = js.match(/const ART = new Set\(\[([\s\S]*?)\]\);/);
-  if (!art) throw new Error("ART set not found in the game script");
-  const ids = [...art[1].matchAll(/'([a-z0-9_]+)'/g)].map((m) => m[1]);
-  const snd = js.match(/const SND = \{([\s\S]*?)\n\};/);
-  const sounds = snd ? [...snd[1].matchAll(/^\s*([a-z]+):/gm)].map((m) => m[1]) : [];
+  const art = js.match(/const NEWART = new Set\(\/\*NEWART\*\/(\[[\s\S]*?\])(?:\/\*ENDNEW\*\/)?\);/);
+  if (!art) throw new Error("NEWART set not found in the game script");
+  const blocked = js.match(/const BLOCKED = id => \/(.+?)\/\.test\(id\)/);
+  const skip = blocked ? new RegExp(blocked[1]) : null;
+  const fresh = JSON.parse(art[1]).filter((id) => !(skip && skip.test(id)));
+  const old = [...new Set([...js.matchAll(/\bF\('([a-z0-9_]+)'/g)].map((m) => m[1]))];
+  const snd = js.match(/\[((?:'[a-z]+',?\s*)+)\]\.forEach\(k => \['down', 'up'\]/);
+  const sounds = snd ? [...snd[1].matchAll(/'([a-z]+)'/g)].map((m) => m[1]) : [];
   return {
-    png: ids.map((id) => `assets/${id}.png`),
+    png: [...fresh.map((id) => `assets/new/${id}.png`), ...old.map((id) => `assets/${id}.png`)],
     sfx: sounds.flatMap((k) => [`assets/sfx/${k}_down.mp3`, `assets/sfx/${k}_up.mp3`]),
   };
 }
