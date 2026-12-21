@@ -1,0 +1,86 @@
+apply plugin: 'com.android.application'
+
+// CI sets VERSION_BUILD_VAR to the run number, like the Unity pipelines do.
+def buildNumber = (System.getenv("VERSION_BUILD_VAR") ?: "1").toInteger()
+// Release signing comes from the environment (ci/build.sh writes the keystore).
+// Without it the release build is signed with the debug key, which is fine for test builds.
+def keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+def hasKeystore = keystorePath != null && !keystorePath.isBlank() && file(keystorePath).exists()
+
+android {
+    namespace = "com.tap.merge.idle"
+    compileSdk = rootProject.ext.compileSdkVersion
+    // CI may pin the build-tools the machine already has.
+    if (System.getenv("ANDROID_BUILD_TOOLS")) buildToolsVersion = System.getenv("ANDROID_BUILD_TOOLS")
+
+    defaultConfig {
+        applicationId "com.tap.merge.idle"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode buildNumber
+        versionName "1.0.0"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+        // AppLovin MAX. Watch out: idle-engine-simulator's SDK key, rewarded unit and AdMob app (temporary, as in
+        // the Kotlin app): replace them with this game's own before release.
+        buildConfigField "String", "MAX_SDK_KEY", '"HcGLca2V78QtCG23tsGZl-AXiq9RncI2DZNq9QJGTk7m_Apt04Rm2bImPSCA3UDG3b5C0PTZ8bJ7m7_nBQWE0p"'
+        buildConfigField "String", "MAX_REWARDED_ID", '"6cb32f5635bf4849"'
+        manifestPlaceholders = [admobAppId: "ca-app-pub-3712111015896677~3101633642"]
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    signingConfigs {
+        if (hasKeystore) {
+            release {
+                storeFile file(keystorePath)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASS")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASS")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig hasKeystore ? signingConfigs.release : signingConfigs.debug
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    implementation project(':capacitor-cordova-android-plugins')
+
+    // Ads: AppLovin MAX + the mediation adapters idle-engine-simulator ships (dev/android), same versions as the
+    // Kotlin app. Amazon TAM is left out: it needs Amazon slot ids per ad unit and idle engine has none for rewarded.
+    implementation "com.applovin:applovin-sdk:13.6.4"
+    [
+        "bidmachine-adapter:3.7.1.0", "bigoads-adapter:5.10.1.0", "bytedance-adapter:7.6.0.5.0",
+        "chartboost-adapter:9.8.3.0", "facebook-adapter:6.22.0.0", "fyber-adapter:8.4.2.0",
+        "google-ad-manager-adapter:25.4.0.0", "google-adapter:25.4.0.0", "inmobi-adapter:10.7.8.0",
+        "ironsource-adapter:8.4.0.0.0", "mintegral-adapter:17.0.61.0", "mobilefuse-adapter:1.8.0.1",
+        "moloco-adapter:4.11.1.0", "ogury-presage-adapter:6.0.0.1", "pubmatic-adapter:4.4.0.0",
+        "smaato-adapter:22.7.1.0", "unityads-adapter:4.18.1.0", "verve-adapter:3.1.0.0",
+        "vungle-adapter:7.7.1.0", "yandex-adapter:8.1.0.0",
+    ].each { implementation "com.applovin.mediation:$it" }
+    implementation "com.hyprmx.android:HyprMX-Max:6.4.3.0"
+}
+
+apply from: 'capacitor.build.gradle'

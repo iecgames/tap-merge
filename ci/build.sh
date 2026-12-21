@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Builds the release AAB + APK with Gradle into Builds/Android/, the folder the
-# notify step reads. Runs the unit tests first: a failing test fails the build.
+# Builds the web bundle (Vite) and the Capacitor Android project, then the release AAB + APK with Gradle into
+# Builds/Android/, the folder the notify step reads. Runs the game's unit tests first: a failing test fails the build.
 
 set -euo pipefail
 
 . "$(dirname "$0")/env.sh"
 
-ccb_require "$JAVA_HOME/bin/java" "JDK 17"
+ccb_require "$JAVA_HOME/bin/java" "JDK 21"
 java -version
 
 # ---- Android SDK: installed once per machine, then reused ----
@@ -23,7 +23,7 @@ if [ ! -x "$SDKMANAGER" ]; then
 fi
 # Licenses and packages: no-ops when already there.
 yes | "$SDKMANAGER" --licenses > /dev/null || true
-"$SDKMANAGER" --install "platforms;android-35" "build-tools;$CCB_BUILD_TOOLS" "build-tools;34.0.0" > /dev/null
+"$SDKMANAGER" --install "platforms;android-36" "build-tools;$CCB_BUILD_TOOLS" > /dev/null
 
 # ---- release signing ----
 # Needs all four secrets; otherwise Gradle signs with the debug key (fine for test builds,
@@ -39,11 +39,19 @@ else
     echo "No release keystore secrets: signing with the debug key"
 fi
 
-# ---- build ----
+# ---- web bundle: rules tests, type check, Vite build, copied into android/ ----
 cd "$CI_PROJECT_DIR"
+echo "node $(node -v), npm $(npm -v)"
+npm ci --no-audit --no-fund
+npm test
+npm run build
+npx cap sync android
+
+# ---- Android ----
+cd "$CI_PROJECT_DIR/android"
 echo "sdk.dir=$ANDROID_HOME" > local.properties
 chmod +x ./gradlew
-./gradlew --no-daemon --stacktrace testReleaseUnitTest bundleRelease assembleRelease
+./gradlew --no-daemon --stacktrace --console=plain bundleRelease assembleRelease
 
 rm -rf "$BUILD_FOLDER"
 mkdir -p "$BUILD_FOLDER"

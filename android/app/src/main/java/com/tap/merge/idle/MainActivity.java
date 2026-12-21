@@ -1,0 +1,32 @@
+package com.tap.merge.idle;
+
+import android.os.Bundle;
+import android.view.View;
+import android.webkit.WebView;
+import androidx.activity.EdgeToEdge;
+import androidx.core.view.WindowInsetsControllerCompat;
+import com.getcapacitor.BridgeActivity;
+
+/** The game is the web bundle (src/, built into assets/public); this activity hosts it and the "Native" plugin. */
+public class MainActivity extends BridgeActivity {
+
+    /** The game's background (#D9D3F5): drawn under the status and navigation bars, like the Kotlin app. */
+    private static final int BG = 0xFFD9D3F5;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(NativePlugin.class);
+        super.onCreate(savedInstanceState);
+        // Debug builds: chrome://inspect for the WebView (capacitor.config keeps it off otherwise).
+        if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true);
+        EdgeToEdge.enable(this);
+        // The background is always light: keep dark status / navigation icons even in system dark mode.
+        WindowInsetsControllerCompat bars = new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
+        bars.setAppearanceLightStatusBars(true);
+        bars.setAppearanceLightNavigationBars(true);
+        getWindow().getDecorView().setBackgroundColor(BG);
+        WebView web = bridge.getWebView();
+        web.setBackgroundColor(BG);
+        if (web.getParent() instanceof View) ((View) web.getParent()).setBackgroundColor(BG);
+    }
+}

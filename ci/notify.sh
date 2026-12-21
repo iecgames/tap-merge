@@ -46,12 +46,12 @@ upload() { # <local file> <name on GCS> -> prints the public URL, or nothing on 
 cd "$BUILD_FOLDER"
 URL_AAB=$(upload "${BUILD_NAME}.aab" "$BASE.aab")
 URL_APK=$(upload "universal.apk" "$BASE.apk")
-MANIFEST=$(find "$CI_PROJECT_DIR/app/build/intermediates" -path "*release*" -name AndroidManifest.xml 2>/dev/null | grep -i merged | head -1)
+MANIFEST=$(find "$CI_PROJECT_DIR/android/app/build/intermediates" -path "*release*" -name AndroidManifest.xml 2>/dev/null | grep -i merged | head -1)
 URL_MANIFEST=""
 [ -n "$MANIFEST" ] && URL_MANIFEST=$(upload "$MANIFEST" "$BASE-AndroidManifest.xml")
 # The Gradle build file stands in for Unity's Packages/manifest.json and mainTemplate.gradle.
-URL_GRADLE=$(upload "$CI_PROJECT_DIR/app/build.gradle.kts" "$BASE-build.gradle.kts.txt")
-URL_ICON=$(upload "$CI_PROJECT_DIR/app/src/main/res/drawable-nodpi/art_tap_button.png" "${PROJECT_NORM}-${PRODUCT_NORM}-icon.png")
+URL_GRADLE=$(upload "$CI_PROJECT_DIR/android/app/build.gradle" "$BASE-build.gradle.txt")
+URL_ICON=$(upload "$CI_PROJECT_DIR/public/art/tap_button.png" "${PROJECT_NORM}-${PRODUCT_NORM}-icon.png")
 
 # Commit list since the previous push, at most 10, like the Unity pipeline.
 CHANGES=""
@@ -71,7 +71,7 @@ case "$COMMIT_AUTHOR_FIELD" in
     *) [ -n "${GITLAB_USER_EMAIL:-}" ] && COMMIT_AUTHOR_FIELD="$COMMIT_AUTHOR_FIELD <$GITLAB_USER_EMAIL>" ;;
 esac
 
-KOTLIN_VERSION=$(sed -n 's/.*kotlin.android") version "\([^"]*\)".*/\1/p' "$CI_PROJECT_DIR/build.gradle.kts" | head -1)
+CAP_VERSION=$(sed -n 's/.*"@capacitor\/android": *"[^0-9]*\([^"]*\)".*/\1/p' "$CI_PROJECT_DIR/package.json" | head -1)
 
 # No native code: the APK runs on every ABI, so the 32/64-bit checks pass by construction.
 JSON_DATA="\"status\": \"${STATUS_SUCCESS:-success}\", "
@@ -104,7 +104,7 @@ JSON_DATA+="\"keystore_name\": \"${KEYSTORE_NAME}\", "
 JSON_DATA+="\"keystore_sha1\": \"${KEYSTORE_SHA1}\", "
 JSON_DATA+="\"checklist_url\": \"${CHECKLIST_URL:-}\", "
 JSON_DATA+="\"platform\": ${PLATFORM}, "
-JSON_DATA+="\"unity_version\": \"Kotlin ${KOTLIN_VERSION} (no Unity)\", "
+JSON_DATA+="\"unity_version\": \"Capacitor ${CAP_VERSION} (no Unity)\", "
 JSON_DATA+="\"encrypted_asset_file_count\": 0, "
 JSON_DATA+="\"encrypted_asset_folder_count\": 0, "
 JSON_DATA+="\"page_alignment_not_aligned_count\": 0, "

@@ -1,4 +1,4 @@
-# Machine paths for the Kotlin build scripts. Sourced, never executed.
+# Machine paths for the build scripts (web bundle + Capacitor Android). Sourced, never executed.
 # Same layout as the Unity ci.zip env.sh, so the shared runners need nothing new:
 # JDK 17 from CCB_TOOLS_DIR, everything else is fetched once and kept on the machine.
 # Every CCB_* variable can be overridden from the workflow env.
@@ -57,8 +57,8 @@ json_escape_line() {
 }
 
 # App name and bundle id, read from the project so there is one source of truth.
-APP_NAME_RAW=$(sed -n 's:.*<string name="app_name">\(.*\)</string>.*:\1:p' "$CI_PROJECT_DIR/app/src/main/res/values/strings.xml" | head -1)
-APP_BUNDLE_ID=$(sed -n 's/.*applicationId *= *"\([^"]*\)".*/\1/p' "$CI_PROJECT_DIR/app/build.gradle.kts" | head -1)
+APP_NAME_RAW=$(sed -n 's:.*<string name="app_name">\(.*\)</string>.*:\1:p' "$CI_PROJECT_DIR/android/app/src/main/res/values/strings.xml" | head -1)
+APP_BUNDLE_ID=$(sed -n 's/.*applicationId *"\([^"]*\)".*/\1/p' "$CI_PROJECT_DIR/android/app/build.gradle" | head -1)
 export APP_NAME_RAW APP_BUNDLE_ID
 
 # Discord channel and platform for this branch, from the BUILD_CONFIG org/repo variable.

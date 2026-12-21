@@ -1,0 +1,16 @@
+{
+  "appId": "com.tap.merge.idle",
+  "appName": "Tap Merge",
+  "webDir": "dist",
+  "loggingBehavior": "debug",
+  "backgroundColor": "#D9D3F5",
+  "android": {
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "style": "LIGHT"
+    }
+  }
+}

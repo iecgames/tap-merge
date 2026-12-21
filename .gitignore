@@ -1,12 +1,18 @@
+# web
+node_modules/
+dist/
+
+# Android / Gradle
 .gradle/
 build/
-/local.properties
+local.properties
 .idea/
 *.iml
 .DS_Store
 captures/
 .externalNativeBuild/
 .cxx/
+
 # CI output and signing material, never committed
 /Builds/
 *.keystore

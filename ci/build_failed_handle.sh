@@ -8,7 +8,7 @@ set -u
 
 PROJECT_NORM=$(normalize_name "$CI_PROJECT_NAME")
 PRODUCT_NORM=$(normalize_name "$APP_NAME_RAW")
-VERSION_NAME=$(sed -n 's/.*versionName *= *"\([^"]*\)".*/\1/p' "$CI_PROJECT_DIR/app/build.gradle.kts" | head -1)
+VERSION_NAME=$(sed -n 's/.*versionName *"\([^"]*\)".*/\1/p' "$CI_PROJECT_DIR/android/app/build.gradle" | head -1)
 CHANNEL=$(branch_config channelName); [ -z "$CHANNEL" ] && CHANNEL=null
 PLATFORM=$(branch_config platform); [ -z "$PLATFORM" ] && PLATFORM=null
 
