@@ -1,41 +1,67 @@
 // Bridge to the app's own Capacitor plugin "Native" (android/app/src/main/java/com/tap/merge/idle/NativePlugin.java):
-// rewarded ads through AppLovin MAX. In the browser there is no plugin and the game keeps the prototype's fake ad.
+// AppLovin MAX rewarded, interstitial and banner, Firebase / Facebook events and Remote Config.
+// In the browser there is no plugin and the game keeps the prototype's fake ad.
 import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 
+export type EventParams = Record<string, string | number>;
+
 interface NativeApi {
-  isRewardedReady(): Promise<{ ready: boolean }>;
+  /** ready = a rewarded ad is loaded, inter = an interstitial is. */
+  isRewardedReady(): Promise<{ ready: boolean; inter: boolean }>;
   /** Resolves when the ad closes: rewarded = watched to the reward. At once with false when none is ready. */
   showRewarded(o: { placement: string }): Promise<{ rewarded: boolean }>;
+  /** Resolves when the interstitial closes, or at once with shown = false when none is loaded. */
+  showInter(o: { placement: string }): Promise<{ shown: boolean }>;
+  showBanner(): Promise<void>;
+  hideBanner(): Promise<void>;
+  /** Analytics event to Firebase and Facebook; the plugin adds count, Dx, Dy, cumulative_revenue, remote_ab_name. */
+  logEvent(o: { name: string; value?: number; params?: EventParams }): Promise<void>;
+  /** Remote Config string; without key, the interstitial rules (MTK_SFA_Parameters). */
+  getRemoteString(o: { key?: string }): Promise<{ value: string }>;
   showMediationDebugger(): Promise<void>;
-  addListener(event: "rewardedReady", fn: (e: { ready: boolean }) => void): Promise<PluginListenerHandle>;
+  addListener(event: "rewardedReady", fn: (e: { ready: boolean; inter: boolean }) => void): Promise<PluginListenerHandle>;
+  /** height = CSS px to keep free at the bottom for the banner. */
+  addListener(event: "banner", fn: (e: { height: number }) => void): Promise<PluginListenerHandle>;
+  addListener(event: "remoteConfig", fn: (e: { ok: boolean }) => void): Promise<PluginListenerHandle>;
 }
 
 export const isNative = Capacitor.isNativePlatform();
 export const Native = registerPlugin<NativeApi>("Native");
 
-/** Rewarded ads of the native app. ready() must answer at once, so readiness is kept from the plugin's events. */
+/** Ads of the native app. ready() must answer at once, so readiness is kept from the plugin's events. */
 export class NativeAds {
   private loaded = false;
-  /** True from show() until the ad has closed (the ad covers the WebView meanwhile). */
+  private interLoaded = false;
+  /** True from show until the ad has closed (the ad covers the WebView meanwhile). */
   showing = false;
+  /** performance.now() when the last full-screen ad closed. */
+  endedAt = 0;
 
   constructor() {
-    void Native.addListener("rewardedReady", (e) => { this.loaded = e.ready; });
-    const poll = () => Native.isRewardedReady().then((r) => { this.loaded = r.ready; }, () => {});
+    const set = (e: { ready: boolean; inter: boolean }) => { this.loaded = e.ready; this.interLoaded = e.inter; };
+    void Native.addListener("rewardedReady", set);
+    const poll = () => Native.isRewardedReady().then(set, () => {});
     poll();
     // Safety net in case an event is missed (the WebView was paused while the SDK loaded).
     setInterval(poll, 5000);
   }
 
   ready() { return this.loaded && !this.showing; }
+  interReady() { return this.interLoaded && !this.showing; }
 
-  /** Shows the ad; resolves true when it was watched to the reward. */
+  /** Shows a rewarded ad; resolves true when it was watched to the reward. */
   show(placement: string): Promise<boolean> {
     this.showing = true;
     this.loaded = false;
-    return Native.showRewarded({ placement }).then(
-      (r) => r.rewarded,
-      () => false,
-    ).finally(() => { this.showing = false; });
+    return Native.showRewarded({ placement }).then((r) => r.rewarded, () => false)
+      .finally(() => { this.showing = false; this.endedAt = performance.now(); });
+  }
+
+  /** Shows an interstitial; resolves true when one was shown (and has closed). */
+  showInter(placement: string): Promise<boolean> {
+    this.showing = true;
+    this.interLoaded = false;
+    return Native.showInter({ placement }).then((r) => r.shown, () => false)
+      .finally(() => { this.showing = false; this.endedAt = performance.now(); });
   }
 }

@@ -67,8 +67,18 @@ AAB/APK to GCS and posts the build card to Discord.
   prototype's functions as globals. `src/main.ts` adds it after setting up the platform.
 - Ads: every ad in the prototype goes through `fakeAd()`. In the Android app a patch sends it to a real AppLovin MAX
   rewarded ad; with none loaded the player sees "No ad right now". Internal tests > "Cheat: ads last 3s" keeps the
-  prototype's fake ad in the app too. The rewarded unit and AdMob app id (`android/app/build.gradle`) are this game's,
-  from the checklist; the inter and banner units there are not used (the prototype has no such placements).
+  prototype's fake ad in the app too.
+- SDKs, set up like the studio's Unity Services module in Sand Jam; all ids are in `android/app/build.gradle`, from
+  the checklist: AppLovin MAX (rewarded, interstitial, banner) with Amazon APS pre-bid (banner slot only), Firebase
+  Analytics + Remote Config (`android/app/google-services.json`), Adjust (attribution + ad revenue), Facebook app
+  events. Events: `rev_banner_ad` / `rev_full_ad` / `rev_reward_ad`, `rev_all_ad`, `ad_impression`, `show_full_ad`,
+  `sfa_position`, `show_reward_ad`, `sra_position`, `reward_N`, `ad_not_ready`, each with `count`, `Dx`, `Dy`,
+  `cumulative_revenue`, `remote_ab_name`; a Facebook purchase of the ad revenue every 10 ads.
+- Interstitial: after the "Level clear!" button, with Sand Jam's rules (`src/platform/sfa.ts`, tested in
+  `test/sfa.test.mjs`): 40 min of lifetime play, 120 s between inters and after a rewarded ad, Remote Config key
+  `MTK_SFA_Parameters` (same fields as Sand Jam's `SWCP_SFA_Parameters`).
+- Banner: written (bottom, white, only on the play screen) but switched off in `src/main.ts` (`BANNER_ON`): on the
+  emulator MAX never answered its load.
 - The Shop's purchases are the prototype's demo sheet: no Google Play Billing, nothing is charged.
 - Save: `localStorage` key `tapmerge.v3` plus the prototype's other `tapmerge.*` keys. A save without the prototype's
   `flow` field (the Kotlin app's, the Preact port's) starts fresh, as in the prototype.

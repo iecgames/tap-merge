@@ -1,0 +1,295 @@
+{
+  "project_info": {
+    "project_number": "908201710872",
+    "project_id": "bolt-wolf-projects",
+    "storage_bucket": "bolt-wolf-projects.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:908201710872:android:a456bd9770455b0edcfa6d",
+        "android_client_info": {
+          "package_name": "com.bolt.color.sort"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDAWCi8lSzhCgQJHMijp7A0LHIQXL8P6Ls"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:908201710872:android:bc2c2a667ef37148dcfa6d",
+        "android_client_info": {
+          "package_name": "com.circle.release.ring.puzzle"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDAWCi8lSzhCgQJHMijp7A0LHIQXL8P6Ls"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:908201710872:android:7b96ffc368b01e21dcfa6d",
+        "android_client_info": {
+          "package_name": "com.color.match.slide.puzzle"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDAWCi8lSzhCgQJHMijp7A0LHIQXL8P6Ls"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:908201710872:android:feebd89cd56507e8dcfa6d",
+        "android_client_info": {
+          "package_name": "com.color.sort.hidden.layer.puzzle"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDAWCi8lSzhCgQJHMijp7A0LHIQXL8P6Ls"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:908201710872:android:f4298cb2361494e7dcfa6d",
+        "android_client_info": {
+          "package_name": "com.colorful.garden.adventure"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDAWCi8lSzhCgQJHMijp7A0LHIQXL8P6Ls"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:908201710872:android:7a08e36e4fde2226dcfa6d",
+        "android_client_info": {
+          "package_name": "com.cosmic.auto.miner"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDAWCi8lSzhCgQJHMijp7A0LHIQXL8P6Ls"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:908201710872:android:4bdc24ddea9f550adcfa6d",
+        "android_client_info": {
+          "package_name": "com.inventory.merge.combat"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDAWCi8lSzhCgQJHMijp7A0LHIQXL8P6Ls"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:908201710872:android:35fdb062c9c8d382dcfa6d",
+        "android_client_info": {
+          "package_name": "com.mighty.army.defense"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDAWCi8lSzhCgQJHMijp7A0LHIQXL8P6Ls"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:908201710872:android:77e58293775899dfdcfa6d",
+        "android_client_info": {
+          "package_name": "com.my.tiny.keycap"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDAWCi8lSzhCgQJHMijp7A0LHIQXL8P6Ls"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:908201710872:android:3f69eee0c8600ee4dcfa6d",
+        "android_client_info": {
+          "package_name": "com.office.nap.quest"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDAWCi8lSzhCgQJHMijp7A0LHIQXL8P6Ls"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:908201710872:android:e0d6c0889729133bdcfa6d",
+        "android_client_info": {
+          "package_name": "com.power.plug.puzzle"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDAWCi8lSzhCgQJHMijp7A0LHIQXL8P6Ls"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:908201710872:android:ce760b3e60f5e734dcfa6d",
+        "android_client_info": {
+          "package_name": "com.ring.jam.rotate.puzzle"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDAWCi8lSzhCgQJHMijp7A0LHIQXL8P6Ls"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:908201710872:android:0b0b70beae284f39dcfa6d",
+        "android_client_info": {
+          "package_name": "com.sandy.wheels.color.puzzle"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDAWCi8lSzhCgQJHMijp7A0LHIQXL8P6Ls"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:908201710872:android:37e741018d56b065dcfa6d",
+        "android_client_info": {
+          "package_name": "com.sort.fridge.puzzle"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDAWCi8lSzhCgQJHMijp7A0LHIQXL8P6Ls"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:908201710872:android:a361b5de0f074d6fdcfa6d",
+        "android_client_info": {
+          "package_name": "com.untangle.shape.mania"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDAWCi8lSzhCgQJHMijp7A0LHIQXL8P6Ls"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -19,6 +19,7 @@ html, body {
   -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
 }
 /* edge-to-edge: the game sits between the status bar and the navigation bar */
-body { box-sizing: border-box; padding: var(--safe-top) 0 var(--safe-bottom); overflow: hidden; }
-#app { height: calc(100dvh - var(--safe-top) - var(--safe-bottom)); }
+/* --banner-h: the native banner's strip above the navigation bar (src/platform/ads.ts), 0 without one */
+body { box-sizing: border-box; padding: var(--safe-top) 0 calc(var(--safe-bottom) + var(--banner-h, 0px)); overflow: hidden; }
+#app { height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - var(--banner-h, 0px)); }
 img { -webkit-user-drag: none; }
