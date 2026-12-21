@@ -40,6 +40,21 @@ function fakeAd(msg, done) {
   if (window.TMAds && !ad3On()) { nativeAd(msg, done); return; } /* [app] */
 `,
   ],
+  [
+    "no internal tests in the app: Settings loses its Internal tests button (cheats, flow switch, perks toggle, sound picker)",
+    `<button class="buy devbtn" id="testsbtn">Internal tests</button>`,
+    "<!-- [app] no internal tests -->",
+  ],
+  [
+    "no hold-to-auto-click cheat in the app, even when a tester had it on",
+    "holdOn = () => { try { return localStorage.getItem(HOLD_KEY) === '1'; } catch (e) { return false; } };",
+    "holdOn = () => false; /* [app] no internal cheats */",
+  ],
+  [
+    "no 3-second ad cheat in the app: always the real rewarded ad",
+    "ad3On = () => { try { return localStorage.getItem(AD3_KEY) === '1'; } catch (e) { return false; } };",
+    "ad3On = () => false; /* [app] no internal cheats */",
+  ],
 ];
 
 export function applyPatches(js) {

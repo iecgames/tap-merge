@@ -1199,10 +1199,10 @@ function clickAd() {
   if (megaGem) { if (S.gems < 1) { scheduleAd(); return; } S.gems--; renderCoins(); go(); } else fakeAd('Mega tap starts in', go);
 }
 /* internal cheat: hold the object to auto click, ramping 10 -> 20 -> 50 -> 100 taps/s (max after 5s of holding) */
-const HOLD_KEY = 'tapmerge.test.hold', holdOn = () => { try { return localStorage.getItem(HOLD_KEY) === '1'; } catch (e) { return false; } };
+const HOLD_KEY = 'tapmerge.test.hold', holdOn = () => false; /* [app] no internal cheats */
 let holdAt = 0;
 const cheatCps = () => { if (!holdAt || !holdOn()) return 0; const t = (performance.now() - holdAt) / 1000; return t >= 5 ? 100 : t >= 3 ? 50 : t >= 1 ? 20 : 10; };
-const AD3_KEY = 'tapmerge.test.ad3', ad3On = () => { try { return localStorage.getItem(AD3_KEY) === '1'; } catch (e) { return false; } };
+const AD3_KEY = 'tapmerge.test.ad3', ad3On = () => false; /* [app] no internal cheats */
 /* [app] Android app: a real rewarded ad (AppLovin MAX) instead of the prototype countdown. Same 30s cooldown after it. */
 function nativeAd(msg, done) {
   const tr = cur;
@@ -1874,7 +1874,7 @@ function switchFlow(f) {
   LEVELS = isMix() ? mixLevels(['button']) : isDual() ? DUAL_KEY_LEVELS : PETS ? PET_LEVELS : KEY_LEVELS; resetAll();
 }
 function openSettings() {
-  showDialog(`<h2>Settings</h2><p>Tap & Merge</p>${perksOn() ? perksHtml() : ''}<label class="devopt"><input type="checkbox" id="sndchk"${soundOn() ? ' checked' : ''}> Sound</label><button class="buy devbtn" id="testsbtn">Internal tests</button>`,
+  showDialog(`<h2>Settings</h2><p>Tap & Merge</p>${perksOn() ? perksHtml() : ''}<label class="devopt"><input type="checkbox" id="sndchk"${soundOn() ? ' checked' : ''}> Sound</label><!-- [app] no internal tests -->`,
     [{ t: 'Close', cls: 'gray' }, { t: 'Reset progress', cls: 'red', cb: () =>
       showDialog('<h2>Reset?</h2><p>All progress will be erased.</p>',
         [{ t: 'Cancel', cls: 'gray' }, { t: 'Yes, reset', cls: 'red', cb: resetAll }]) }]);

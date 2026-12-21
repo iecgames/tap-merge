@@ -39,9 +39,9 @@ function back(): boolean {
 /** The play screen with nothing over it: where the banner shows (Sand Jam: ScreenInGame without a popup). */
 function addSettingsLinks() {
   if ($("#dcard h2")?.textContent?.trim() !== "Settings" || $("#privbtn")) return;
-  const tests = $("#testsbtn");
-  if (!tests) return;
-  tests.insertAdjacentHTML("beforebegin",
+  const btns = $("#dcard .dbtns");
+  if (!btns) return;
+  btns.insertAdjacentHTML("beforebegin",
     '<button class="buy devbtn" id="privbtn">Privacy Policy</button><button class="buy devbtn" id="mailbtn">Contact us</button>');
   $("#privbtn")!.onclick = () => { void Native.openPrivacyPolicy().catch(() => {}); };
   $("#mailbtn")!.onclick = () => { void Native.contactSupport().catch(() => {}); };
