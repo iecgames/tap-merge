@@ -5,6 +5,7 @@
 import { App } from "@capacitor/app";
 import { AdPolicy } from "./platform/ads.ts";
 import { Native, NativeAds, isNative } from "./platform/native.ts";
+import "./proto/frame.css"; // the artifact frame's base style, under the game's as in the artifact
 import "./proto/game.css";
 import "./platform.css";
 

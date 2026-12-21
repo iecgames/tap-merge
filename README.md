@@ -69,8 +69,11 @@ AAB/APK to GCS and posts the build card to Discord.
   `src/main.ts` adds it after setting up the platform.
 - Ads: every ad in the prototype goes through `fakeAd()`. In the Android app a patch sends it to a real AppLovin MAX
   rewarded ad; with none loaded the player sees "No ad right now" (a lost boss fight gets its "You lose" dialog back).
-- No tests in the app: patches take out Settings > Internal tests (cheats, 3-second ads) and the hold-to-auto-click
-  cheat. The browser build (`npm run dev`) is the prototype as is.
+- No tests in the app: patches take out Settings > Internal tests (cheats, 3-second ads; in the browser build too) and,
+  in the app, the hold-to-auto-click cheat.
+- `src/proto/frame.css` is the artifact frame's own base style (body font 14px, `img{max-width:100%}`), which the game
+  is drawn on in claude.ai; the app loads it under the game's stylesheet and fixes the light theme (`data-theme`), as
+  the artifact shows in Claude's light theme. Checked: the web build and the artifact page give the same pixels.
 - SDKs, set up like the studio's Unity Services module in Sand Jam; all ids are in `android/app/build.gradle`, from
   the checklist: AppLovin MAX (rewarded, interstitial, banner) with Amazon APS pre-bid (banner slot only), Firebase
   Analytics + Remote Config (`android/app/google-services.json`), Adjust (attribution + ad revenue), Facebook app
