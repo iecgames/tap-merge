@@ -545,7 +545,7 @@ function nextStage() {
 
 /* ===== settings + cheats ===== */
 function openSettings() {
-  dlg(`<h2>Settings</h2><p>Keycap Merge</p><label class="devopt"><input type="checkbox" id="sndchk"${S.snd ? ' checked' : ''}> Sound</label><!-- [app] no internal tests -->`,
+  dlg(`<h2>Settings</h2><p>My Tiny Keycap</p><!-- [app] store name --><label class="devopt"><input type="checkbox" id="sndchk"${S.snd ? ' checked' : ''}> Sound</label><!-- [app] no internal tests -->`,
     [{ t: 'Close', cls: 'gray' }, { t: 'Reset', cls: 'red', cb: () => dlg('<h2>Reset?</h2><p>All progress will be erased.</p>', [{ t: 'Close', cls: 'gray' }, { t: 'Yes, reset', cls: 'red', cb: resetAll }]) }],
     { after() { const c = $('#sndchk'); if (c) c.onchange = () => { S.snd = c.checked; dirty = true; }; const t = $('#testsbtn'); if (t) t.onclick = () => { $('#dlg').classList.remove('show'); dlgOpen = false; dlgQ = []; openTests(); }; } });
 }
