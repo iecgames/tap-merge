@@ -23,3 +23,5 @@ html, body {
 body { box-sizing: border-box; padding: var(--safe-top) 0 calc(var(--safe-bottom) + var(--banner-h, 0px)); overflow: hidden; }
 #app { height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - var(--banner-h, 0px)); }
 img { -webkit-user-drag: none; }
+/* Phones wider than the prototype's 430 px column (small display size, foldables, tablets): the game fills the width */
+#app { width: 100vw; }
