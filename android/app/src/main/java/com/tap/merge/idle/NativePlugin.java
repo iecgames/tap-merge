@@ -1,6 +1,10 @@
 package com.tap.merge.idle;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
@@ -413,6 +417,39 @@ public class NativePlugin extends Plugin {
         JSObject r = new JSObject();
         r.put("value", FirebaseRemoteConfig.getInstance().getString(call.getString("key", Tracking.SFA_KEY)));
         call.resolve(r);
+    }
+
+    /** ServicesController.OpenPrivacyPolicyURL. */
+    @PluginMethod
+    public void openPrivacyPolicy(PluginCall call) {
+        try {
+            getActivity().startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.PRIVACY_POLICY_URL)));
+            call.resolve();
+        } catch (ActivityNotFoundException e) {
+            call.reject("no browser");
+        }
+    }
+
+    /**
+     * ServicesController.SendMail: a mail to the support address, subject "<app> Android Support", body with the
+     * version, then "Hello," for the player to write under. Device details help support answer.
+     */
+    @PluginMethod
+    public void contactSupport(PluginCall call) {
+        String app = getContext().getString(R.string.app_name);
+        String body = app + " version: " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")\n"
+            + "Device: " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + "\n\n"
+            + "Hello,\n";
+        Intent mail = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"));
+        mail.putExtra(Intent.EXTRA_EMAIL, new String[] {BuildConfig.SUPPORT_EMAIL});
+        mail.putExtra(Intent.EXTRA_SUBJECT, app + " Android Support");
+        mail.putExtra(Intent.EXTRA_TEXT, body);
+        try {
+            getActivity().startActivity(Intent.createChooser(mail, "Support"));
+            call.resolve();
+        } catch (ActivityNotFoundException e) {
+            call.reject("no mail app");
+        }
     }
 
     @PluginMethod

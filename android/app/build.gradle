@@ -36,6 +36,9 @@ android {
         buildConfigField "String", "AMAZON_INTER_ID", '""'
         buildConfigField "String", "AMAZON_REWARD_ID", '""'
         buildConfigField "String", "ADJUST_APP_TOKEN", '"7jjtc95w8zuo"'
+        // Settings > Contact us / Privacy Policy (ServicesConfig emailSupport / privacyPolicy).
+        buildConfigField "String", "SUPPORT_EMAIL", '"cs.ww.gma@gmail.com"'
+        buildConfigField "String", "PRIVACY_POLICY_URL", '"https://privacy.gma.vn/"'
         resValue "string", "facebook_app_id", "2346482742802372"
         resValue "string", "facebook_client_token", "c318aaeabd15738b29142f958276a01d"
         manifestPlaceholders = [admobAppId: "ca-app-pub-3712111015896677~6212137123"]

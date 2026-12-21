@@ -19,6 +19,10 @@ interface NativeApi {
   /** Remote Config string; without key, the interstitial rules (MTK_SFA_Parameters). */
   getRemoteString(o: { key?: string }): Promise<{ value: string }>;
   showMediationDebugger(): Promise<void>;
+  /** Settings > Privacy Policy: the checklist's URL in the browser. */
+  openPrivacyPolicy(): Promise<void>;
+  /** Settings > Contact us: a mail to the checklist's support address with the app version and device. */
+  contactSupport(): Promise<void>;
   addListener(event: "rewardedReady", fn: (e: { ready: boolean; inter: boolean }) => void): Promise<PluginListenerHandle>;
   /** height = CSS px to keep free at the bottom for the banner. */
   addListener(event: "banner", fn: (e: { height: number }) => void): Promise<PluginListenerHandle>;

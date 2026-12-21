@@ -4,7 +4,7 @@
 // game's "away" timer out of ad breaks.
 import { App } from "@capacitor/app";
 import { AdPolicy } from "./platform/ads.ts";
-import { NativeAds, isNative } from "./platform/native.ts";
+import { Native, NativeAds, isNative } from "./platform/native.ts";
 import "./proto/game.css";
 import "./platform.css";
 
@@ -37,6 +37,16 @@ function back(): boolean {
 }
 
 /** The play screen with nothing over it: where the banner shows (Sand Jam: ScreenInGame without a popup). */
+function addSettingsLinks() {
+  if ($("#dcard h2")?.textContent?.trim() !== "Settings" || $("#privbtn")) return;
+  const tests = $("#testsbtn");
+  if (!tests) return;
+  tests.insertAdjacentHTML("beforebegin",
+    '<button class="buy devbtn" id="privbtn">Privacy Policy</button><button class="buy devbtn" id="mailbtn">Contact us</button>');
+  $("#privbtn")!.onclick = () => { void Native.openPrivacyPolicy().catch(() => {}); };
+  $("#mailbtn")!.onclick = () => { void Native.contactSupport().catch(() => {}); };
+}
+
 function isPlayScreen(): boolean {
   if (shown("#dlg", "show") || shown("#reveal", "show") || shown("#perkov", "show") || $(".iap")) return false;
   if (["#shop", "#coll", "#merge", "#lockv"].some((s) => shown(s, "open"))) return false;
@@ -68,6 +78,9 @@ if (isNative) {
     const title = $("#dcard h2")?.textContent?.trim();
     if (bt && (title === "Level clear!" || title === "All pets home!")) setTimeout(() => policy.levelWin(), 400);
   }, true);
+  // Settings: Privacy Policy and Contact us, as in Sand Jam's PopupSetting (ServicesConfig privacyPolicy / emailSupport).
+  // The game builds its dialogs from strings, so the two buttons are added after any tap that opens Settings.
+  document.addEventListener("click", () => setTimeout(addSettingsLinks, 0), true);
   // Banner off for now (MAX banner gave no load callback on the emulator yet); the code is ready in ads.ts / NativePlugin.
   const BANNER_ON = false;
   if (BANNER_ON) policy.startBanner(isPlayScreen);

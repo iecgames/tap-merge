@@ -77,6 +77,9 @@ AAB/APK to GCS and posts the build card to Discord.
 - Interstitial: after the "Level clear!" button, with Sand Jam's rules (`src/platform/sfa.ts`, tested in
   `test/sfa.test.mjs`): 40 min of lifetime play, 120 s between inters and after a rewarded ad, Remote Config key
   `MTK_SFA_Parameters` (same fields as Sand Jam's `SWCP_SFA_Parameters`).
+- Settings has Privacy Policy (`PRIVACY_POLICY_URL`) and Contact us (a mail to `SUPPORT_EMAIL` with the app version
+  and device, subject "My Tiny Keycap Android Support"), from the checklist, like Sand Jam's PopupSetting; both
+  values are in `android/app/build.gradle`.
 - Banner: written (bottom, white, only on the play screen) but switched off in `src/main.ts` (`BANNER_ON`): on the
   emulator MAX never answered its load.
 - The Shop's purchases are the prototype's demo sheet: no Google Play Billing, nothing is charged.
