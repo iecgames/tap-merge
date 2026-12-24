@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "public", "assets")
 CHROME = os.environ.get("CHROME", r"C:\Program Files\Google\Chrome\Application\chrome.exe")
 LINE = "#010d47"
-TOP, LIP, FOOT, R = 95, 327, 379, 46  # back edge, front edge of the top face, foot of the wall, corner
+TOP, LIP, FOOT, R = 86, 313, 339, 46  # back edge, front edge of the top face, foot of the wall, corner
 MARGIN = 131.5  # from a cap's middle to the side of the base (the cap: 114)
 SKIN = {  # top face, wall, wall's light corners, recess floor, recess walls
     "white": ("#fff8ea", "#ecc9ae", "#fae3d0", "#efd3bf", "#c99f86"),
@@ -34,7 +34,7 @@ def path(name):
 
 
 def cap():
-    x0, x1, y0, y1, lip = 82, 303, 46.5, 288, 216  # middle of the outline; lip: front edge of the top face
+    x0, x1, y0, y1, lip = 82, 303, 99.5, 288, 262  # middle of the outline; lip: front edge of the top face
     w, a, b = x1 - x0, x0 + 9, x1 - 9  # a, b: sides of the top face
     s = lambda px: f"{px / w:.4f}"
 
@@ -51,7 +51,7 @@ def cap():
         f'<filter id="s"><feGaussianBlur stdDeviation="4"/></filter><clipPath id="b"><rect x="{x0}" y="{y0}" width="{w}" height="{y1 - y0}" rx="44"/></clipPath></defs>',
         f'<g clip-path="url(#b)"><rect x="{x0}" y="{y0}" width="{w}" height="{y1 - y0}" fill="url(#w)"/>',
         f'<rect x="{a + 6}" y="{y0 + 30}" width="{b - a - 12}" height="{lip - y0 - 23}" rx="34" fill="#8c6468" opacity=".3" filter="url(#s)"/>',
-        f'<path d="M{x0} {y1 - 52}C{x0 + 3} {y1 - 30} {x0 + 20} {y1 - 20} {x0 + 44} {y1 - 20}H{x1 - 44}C{x1 - 20} {y1 - 20} {x1 - 3} {y1 - 30} {x1} {y1 - 52}V{y1}H{x0}Z" fill="url(#d)"/>',
+        f'<path d="M{x0} {y1 - 44}C{x0 + 3} {y1 - 22} {x0 + 20} {y1 - 11} {x0 + 44} {y1 - 11}H{x1 - 44}C{x1 - 20} {y1 - 11} {x1 - 3} {y1 - 22} {x1} {y1 - 44}V{y1}H{x0}Z" fill="url(#d)"/>',
         f'<rect x="{a}" y="{y0 + 7}" width="{b - a}" height="{lip - y0 - 7}" rx="37" fill="url(#t)"/>',
         # light: the rim, stronger on the front edge with a gap and a dash; spots
         f'<rect x="{a + 2}" y="{y0 + 9}" width="{b - a - 4}" height="{lip - y0 - 11}" rx="35" fill="none" stroke="#fff" stroke-width="4" opacity=".6"/>',
@@ -85,7 +85,7 @@ def base(skin, keys):
     o.append(f'<g fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity="{".6" if skin == "wood" else ".95"}">'
              f'<path d="M{a} {y - r - 14}V{y - r}A{r} {r} 0 0 0 {a + r} {y}H{a + r + 10}M{a + r + 24} {y}h6M{b - r - 40} {y}H{b - r}A{r} {r} 0 0 0 {b} {y - r}v-8"/></g>')
     for c in mid:
-        o.append(f'<rect x="{c - 101}" y="124" width="202" height="181" rx="32" fill="{deep}"/><rect x="{c - 93}" y="146" width="186" height="156" rx="26" fill="url(#d)"/>'
+        o.append(f'<rect x="{c - 101}" y="116" width="202" height="184" rx="32" fill="{deep}"/><rect x="{c - 93}" y="138" width="186" height="158" rx="26" fill="url(#d)"/>'
                  # the switch: housing and cross stem
                  f'<rect x="{c - 52}" y="196" width="104" height="104" rx="14" fill="#8f9cc6" stroke="#4a5587" stroke-width="5"/><rect x="{c - 40}" y="206" width="80" height="72" rx="10" fill="#b4c0e4"/>'
                  f'<path d="M{c - 9} 216h18v18h18v18h-18v18h-18v-18h-18v-18h18z" fill="#eef2ff" stroke="#4a5587" stroke-width="4" stroke-linejoin="round"/>')

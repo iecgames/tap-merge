@@ -4,7 +4,7 @@ import { CFG } from './config.ts';
 import * as D from './drops.ts';
 import * as E from './economy.ts';
 import { FX, TapFx, boomParts, tapParts } from './fx.ts';
-import { ITEMS, LEVELS, artAt, coreOf, nameAt, poolOf } from './items.ts';
+import { ITEMS, LEVELS, artAt, coreOf, fitTier, nameAt, poolOf } from './items.ts';
 import { PAINT, painted } from './paint.ts';
 import { Tracker } from './track.ts';
 
@@ -438,8 +438,9 @@ const tileArt = v => v.g ? 'gift' : v.t <= 4 ? v.c + '_t' + v.t : artAt(v.c, v.t
 /* merged from the live version: items that still use shared category art get a per-item colour tint so every item looks different */
 const ITINT = {};
 ['cap', 'base', 'sw', 'charm', 'led'].forEach(cat => { const H = [0, 150, 245, 300, 95, 195]; Object.values(ITEMS).filter(x => x.cat === cat && x.drop).forEach((x, i) => { ITINT[x.id] = `sepia(.55) saturate(2.4) hue-rotate(${H[i % H.length]}deg) brightness(1.03)`; }); });
+const fitArt = v => { const n = tileArt(v), f = v.g ? null : fitTier(n, v.t); return f ? `<span class="fit" style="${Object.entries(f).map(([k, x]) => `${k}:${x.toFixed(1)}%`).join(';')}">${A(n)}</span>` : A(n); }; /* higher tier = drawn bigger */
 const tint = v => ''; /* no shared tint fallbacks for board tiles */
-const tileHTML = (v, extra = '') => `<div class="tile ${v.g ? 'gift' : 't' + v.t}${v.t > 5 && LEVELS[v.c] ? ' own' : ''} ${extra}${tint(v)}">${A(tileArt(v))}</div>`;
+const tileHTML = (v, extra = '') => `<div class="tile ${v.g ? 'gift' : 't' + v.t}${v.t > 5 && LEVELS[v.c] ? ' own' : ''} ${extra}${tint(v)}">${fitArt(v)}</div>`;
 function renderMerge() {
   drain(); const b = $('#board'); let h = '';
   const open = openCells(), price = D.nextRow(S, CFG);
@@ -455,7 +456,7 @@ function tipHTML() { const ac = S.active.filter(c => !owned(c)), first = ac[0] |
 function renderFoot() { /* one slot: the Make tooltip when the screen opens; the first touched item swaps it for that item's chain strip */
   const c = footChain; if (!c) { $('#mslot').innerHTML = tipHTML(); return; }
   const rc = S.reached[c] || 0; let s = `<div class="strip"><div class="row">`;
-  for (let t = 1; t <= 7; t++) s += (t > 1 ? '<span class="ar">›</span>' : '') + `<span class="st${t <= rc ? ' ok' : ''}">${t <= rc ? A(tileArt({ c, t })) : '<span class="qm">?</span>'}</span>`;
+  for (let t = 1; t <= 7; t++) s += (t > 1 ? '<span class="ar">›</span>' : '') + `<span class="st${t <= rc ? ' ok' : ''}">${t <= rc ? fitArt({ c, t }) : '<span class="qm">?</span>'}</span>`;
   $('#mslot').innerHTML = s + '</div></div>';
 }
 function canMerge(i, j) { const a = S.board[i], b = S.board[j]; return i !== j && a && b && !a.g && !b.g && a.c === b.c && a.t === b.t && a.t < 7; }

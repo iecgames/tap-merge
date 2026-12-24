@@ -125,7 +125,7 @@ export class TapFx {
   get count() { return this.parts.length; }
   frame(dt: number) {
     if (!this.parts.length) return;
-    const { c, dpr } = this; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.cv.width, this.cv.height); c.imageSmoothingQuality = "high";
+    const { c, dpr } = this; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.cv.width, this.cv.height); // smoothing stays at the default (low): "high" halves the frame rate on a weak phone
     this.parts = this.parts.filter((p) => {
       if (p.wait > 0) { p.wait -= dt; return true; }
       p.t += dt; if (p.t >= p.life) return false;
