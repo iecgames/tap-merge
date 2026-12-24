@@ -11,8 +11,8 @@ export const DEFAULTS = {
   /** Gifts: the first one holds a pair to merge at once; later ones are random, and after pityAfter random gifts in a
    *  row each next gift holds the piece the board needs (tier maxTier at most) with chance pityChance. */
   gift: { pityAfter: 5, pityChance: 1, maxTier: 3 },
-  /** Paint jars: from a gift (chance), from a boss win, or bought. */
-  jar: { giftChance: 0.15, perBoss: 1, sraPerJar: 1, gems: 2 },
+  /** Paint jars: from a gift (chance), from a boss win, or for one ad or `gems` diamonds. */
+  jar: { giftChance: 0.15, perBoss: 1, gems: 2 },
   /** Tap meter: full after `taps` manual taps, then pays this many minutes of play. */
   rage: { taps: 300, minutes: 0.5 },
   /** Try a cap with an effect: how long, and from how many taps on it is offered. */

@@ -104,17 +104,14 @@ def keys_icon():
     im.save(path("icon_keys"), optimize=True)
 
 
-def main():
-    os.makedirs(os.path.join(HERE, "keys"), exist_ok=True)
+def render(jobs):
+    """Draws (path, svg, width, height) with Chrome, all in one page, and writes each as a PNG."""
     y, cells, html = 0, [], ['<body style="margin:0">']
-    for name, skin, keys in JOBS:
-        svg, w = base(skin, keys) if skin else cap()
-        with open(os.path.join(HERE, "keys", name + ".svg"), "w", newline="\n") as f:
-            f.write(svg + "\n")
-        uniq = re.sub(r'(id="|url\(#)([wdbts])\b', rf'\g<1>\g<2>{y}', svg)  # one page, one id each
+    for out, svg, w, h in jobs:
+        uniq = re.sub(r'(id="|url\(#|href="#)(\w+)\b', rf'\g<1>\g<2>_{y}', svg)  # one page, one id each
         html.append(f'<div style="position:absolute;left:0;top:{y}px">{uniq}</div>')
-        cells.append((name, w, y))
-        y += 768
+        cells.append((out, w, h, y))
+        y += h
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
         page, shot = os.path.join(t, "p.html"), os.path.join(t, "p.png")
         with open(page, "w") as f:
@@ -123,10 +120,21 @@ def main():
                         f"--user-data-dir={os.path.join(t, 'c')}", f"--window-size=1080,{y}", f"--screenshot={shot}", "file:///" + page.replace("\\", "/")],
                        check=True, timeout=60, capture_output=True)
         im = Image.open(shot).convert("RGBA")
-        for name, w, top in cells:
-            im.crop((0, top, w, top + 768)).save(path(name), optimize=True)
+        for out, w, h, top in cells:
+            im.crop((0, top, w, top + h)).save(out, optimize=True)
+
+
+def main():
+    os.makedirs(os.path.join(HERE, "keys"), exist_ok=True)
+    jobs = []
+    for name, skin, keys in JOBS:
+        svg, w = base(skin, keys) if skin else cap()
+        with open(os.path.join(HERE, "keys", name + ".svg"), "w", newline="\n") as f:
+            f.write(svg + "\n")
+        jobs.append((path(name), svg, w, 768))
+    render(jobs)
     keys_icon()
-    print(len(cells) + 1, "pictures in", os.path.normpath(OUT))
+    print(len(jobs) + 1, "pictures in", os.path.normpath(OUT))
 
 
 if __name__ == "__main__":

@@ -22,3 +22,6 @@ keystore.properties
 graphify-out/
 # doc-keeper: docs worktree (branch docs)
 docs/
+
+# Python
+__pycache__/

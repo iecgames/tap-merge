@@ -3,12 +3,13 @@
 import { CFG } from './config.ts';
 import * as D from './drops.ts';
 import * as E from './economy.ts';
-import { ITEMS, coreOf, poolOf } from './items.ts';
+import { ITEMS, LEVELS, artAt, coreOf, nameAt, poolOf } from './items.ts';
+import { PAINT, painted } from './paint.ts';
 import { Tracker } from './track.ts';
 
 (() => {
 /* ===== art: new PNGs (assets/new/<id>.png) -> old assets -> inline SVG ===== */
-const NEWART = new Set(/*NEWART*/["base1_mint","base1_mint_t1","base1_mint_t2","base1_mint_t3","base1_mint_t4","base1_pink","base1_pink_t1","base1_pink_t2","base1_pink_t3","base1_pink_t4","base1_wood","base1_wood_t1","base1_wood_t2","base1_wood_t3","base1_wood_t4","base2_mint","base2_mint_t1","base2_mint_t2","base2_mint_t3","base2_mint_t4","base2_pink","base2_pink_t1","base2_pink_t2","base2_pink_t3","base2_pink_t4","base_t1","base_t2","base_t3","base_t4","boss_banana","boss_melon","cap_cloud","cap_cloud_t1","cap_cloud_t2","cap_cloud_t3","cap_cloud_t4","cap_flame","cap_flame_t1","cap_flame_t2","cap_flame_t3","cap_flame_t4","cap_frog","cap_frog_t1","cap_frog_t2","cap_frog_t3","cap_frog_t4","cap_ghost","cap_ghost_t1","cap_ghost_t2","cap_ghost_t3","cap_ghost_t4","cap_kitty","cap_kitty_t1","cap_kitty_t2","cap_kitty_t3","cap_kitty_t4","cap_melon","cap_music","cap_ninja_kitty","cap_puppy","cap_puppy_t1","cap_puppy_t2","cap_puppy_t3","cap_puppy_t4","cap_t1","cap_t2","cap_t3","cap_t4","charm_t1","charm_t2","charm_t3","charm_t4","core2_white","icon_book","icon_keys","icon_pile","kbase_nohook","kd_bow_t1","kd_bow_t2","kd_bow_t3","kd_bow_t4","kd_cherry_t1","kd_cherry_t2","kd_cherry_t3","kd_cherry_t4","kd_crown_t1","kd_crown_t2","kd_crown_t3","kd_crown_t4","kd_star_t1","kd_star_t2","kd_star_t3","kd_star_t4","led_aura","led_aura_t1","led_aura_t2","led_aura_t3","led_aura_t4","led_t1","led_t2","led_t3","led_t4","sw_blue","sw_blue_t1","sw_blue_t2","sw_blue_t3","sw_blue_t4","sw_brown","sw_brown_t1","sw_brown_t2","sw_brown_t3","sw_brown_t4","sw_red","sw_red_t1","sw_red_t2","sw_red_t3","sw_red_t4","sw_t1","sw_t2","sw_t3","sw_t4"]/*ENDNEW*/);
+const NEWART = new Set(/*NEWART*/["cap_kitty_l6","cap_kitty_l7","jar_blue","jar_green","jar_orange","jar_purple","jar_red","jar_yellow","base1_mint","base1_mint_t1","base1_mint_t2","base1_mint_t3","base1_mint_t4","base1_pink","base1_pink_t1","base1_pink_t2","base1_pink_t3","base1_pink_t4","base1_wood","base1_wood_t1","base1_wood_t2","base1_wood_t3","base1_wood_t4","base2_mint","base2_mint_t1","base2_mint_t2","base2_mint_t3","base2_mint_t4","base2_pink","base2_pink_t1","base2_pink_t2","base2_pink_t3","base2_pink_t4","base_t1","base_t2","base_t3","base_t4","boss_banana","boss_melon","cap_cloud","cap_cloud_t1","cap_cloud_t2","cap_cloud_t3","cap_cloud_t4","cap_flame","cap_flame_t1","cap_flame_t2","cap_flame_t3","cap_flame_t4","cap_frog","cap_frog_t1","cap_frog_t2","cap_frog_t3","cap_frog_t4","cap_ghost","cap_ghost_t1","cap_ghost_t2","cap_ghost_t3","cap_ghost_t4","cap_kitty","cap_kitty_t1","cap_kitty_t2","cap_kitty_t3","cap_kitty_t4","cap_melon","cap_music","cap_ninja_kitty","cap_puppy","cap_puppy_t1","cap_puppy_t2","cap_puppy_t3","cap_puppy_t4","cap_t1","cap_t2","cap_t3","cap_t4","charm_t1","charm_t2","charm_t3","charm_t4","core2_white","icon_book","icon_keys","icon_pile","kbase_nohook","kd_bow_t1","kd_bow_t2","kd_bow_t3","kd_bow_t4","kd_cherry_t1","kd_cherry_t2","kd_cherry_t3","kd_cherry_t4","kd_crown_t1","kd_crown_t2","kd_crown_t3","kd_crown_t4","kd_star_t1","kd_star_t2","kd_star_t3","kd_star_t4","led_aura","led_aura_t1","led_aura_t2","led_aura_t3","led_aura_t4","led_t1","led_t2","led_t3","led_t4","sw_blue","sw_blue_t1","sw_blue_t2","sw_blue_t3","sw_blue_t4","sw_brown","sw_brown_t1","sw_brown_t2","sw_brown_t3","sw_brown_t4","sw_red","sw_red_t1","sw_red_t2","sw_red_t3","sw_red_t4","sw_t1","sw_t2","sw_t3","sw_t4"]/*ENDNEW*/);
 const NAVY = '#1d2a5b';
 const uri = s => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' + s + '</svg>');
 const OL = `stroke="${NAVY}" stroke-width="6" stroke-linejoin="round"`;
@@ -78,7 +79,7 @@ const DROP_P = E.DROP_P;
 /* ===== state ===== */
 const defState = () => ({ coins: 0, gems: 0, stage: 1, income: 0, items: 0, auto: 0, bar: 0, fills: 0, board: Array(CELLS).fill(null), queue: [],
   coll: { cap: [], base: [], sw: [], charm: [], led: [] }, stars: {}, done: [], reached: {}, eq: { cap: [null, null], base: 'white', sw: null, charm: null, led: null },
-  loot: [], phase: 0, slots: 1, active: ['led_aura'], slot3At: null, unl: { items: false, auto: false }, seenItem: false, firstAt: 0, firstDrop: false, firstGift: false, giftOpened: false, giftMiss: 0, rows: 0, ftueDone: false, stageStart: 0, loop: 0, gateNeed: 2, prepOn: false, prepTaps: 0, newItems: 0, taps: 0, bossWins: 0,
+  loot: [], phase: 0, slots: 1, active: ['led_aura'], slot3At: null, unl: { items: false, auto: false }, seenItem: false, firstAt: 0, firstDrop: false, firstGift: false, giftOpened: false, giftMiss: 0, rows: 0, jars: {}, paint: {}, paints: {}, ftueDone: false, stageStart: 0, loop: 0, gateNeed: 2, prepOn: false, prepTaps: 0, newItems: 0, taps: 0, bossWins: 0,
   devil: false, reveal: 0, asm: 0, rv1f: 0, x2: false, fdN: 0, fdDay: '', fdNext: 0, seenAt: Date.now(), snd: true, ad3: false, hold: true });
 let S = defState();
 let dirty = false, dlgQ = [], dlgOpen = false, adOpen = false, B = null, megaEnd = 0, nextAd = Infinity, sel = null, drag = null, popCell = -1, spawnCells = new Set();
@@ -142,7 +143,7 @@ function dlg(html, btns, opt) {
 }
 function nextDlg() {
   const d = dlgQ.shift(); if (!d) { dlgOpen = false; $('#dlg').classList.remove('show'); return; }
-  dlgOpen = true; const c = $('#dcard'); c.style.animation = 'none'; void c.offsetWidth; c.style.animation = '';
+  dlgOpen = true; const c = $('#dcard'); c.style.animation = 'none'; void c.offsetWidth; if (!d.opt.still) c.style.animation = '';
   c.innerHTML = (d.opt.close ? '<button class="dclose" aria-label="Close">&#10005;</button>' : '') + d.html + `<div class="dbtns">${d.btns.map((b, i) => `<button class="buy ${b.cls || ''}" data-b="${i}">${b.t}</button>`).join('')}</div>`;
   $('#dlg').classList.add('show');
   const end = cb => { $('#dlg').classList.remove('show'); dlgOpen = false; if (cb) cb(); if (!dlgOpen) nextDlg(); };
@@ -165,7 +166,7 @@ function fakeAd(place, msg, done) { /* place: the ad placement in reports */
   $('#adx').onclick = () => { o.classList.remove('show'); adOpen = false; track.sra(); done && done(); };
 }
 /* One popup for everything an ad or diamonds can pay: o.html, o.ad (ad placement; none = no ad button), o.adT (its text),
-   o.gems (price; 0 = no diamond button), o.gemT, o.info (for the report), o.get(how) = hand it over. */
+   o.gems (price; 0 = no diamond button), o.gemT, o.info (for the report), o.get(how) = hand it over, o.back = after closing without a choice. */
 function offer(place, o) {
   const info = o.info || {}, btns = [];
   const choose = (how, more) => track.offerChoose(place, how, Object.assign({}, info, more));
@@ -174,7 +175,7 @@ function offer(place, o) {
     if (S.gems < o.gems) { choose('short'); needGems(o.gems); return; }
     choose('gem'); addGems(-o.gems, place); o.get('gem'); renderAll(); save(); } });
   track.offerShow(place, Object.assign({ gems: o.gems || 0, by_sra: o.ad ? 1 : 0 }, info));
-  dlg(o.html, btns, { close: () => choose('close') });
+  dlg(o.html, btns, { close: () => { choose('close'); if (o.back) o.back(); } });
 }
 function needGems(n) { dlg(`<h2>Not enough diamonds</h2><div class="bigart">${A('gem')}</div><p>You need <b>${n - S.gems}</b> more. Beat a boss for <b>+${CFG.gems.bossWin}</b>, or look in the shop.</p>`, [{ t: 'Shop', cls: 'blue', cb: openShop }], { close: () => {} }); }
 function openShop() { renderShop(); $('#shop').classList.add('open'); }
@@ -194,11 +195,19 @@ function iapSheet(name, price, artId, onBuy) {
 /* ===== core rendering ===== */
 /* painted (alpha bbox) width of each cap art in its 384px canvas; every cap is scaled so its PAINTED width equals the orange cap's (228px) */
 const CAPPW = { cap_orange: 228, cap_kitty: 228, cap_puppy: 226, cap_frog: 226, cap_flame: 226, cap_ghost: 226, cap_cloud: 226, cap_banana: 228, cap_melon: 228 };
-const capScale = id => 228 / (CAPPW[id] || 228);
+const capScale = id => 228 / (CAPPW[id.replace(/_l\d$/, '')] || 228);
 function capImg(id) { const h = A(id), f = capScale(id); if (f === 1) return h; const t = `transform:scale(${f.toFixed(4)});transform-origin:50% 75%;`; return h.includes(' style="') ? h.replace(' style="', ' style="' + t) : h.replace(' alt=""', ` style="${t}" alt=""`); }
+/* an owned item as it looks now: its level's picture (items.ts) in its paint (paint.ts). While the painted picture is being made the plain one shows. */
+const lvOf = id => S.stars[id] || 5;
+function skin(id, lv, color) {
+  const art = artAt(id, lv || lvOf(id)), c = color === undefined ? S.paint[id] : color; let h = capImg(art);
+  if (c) { const src = h.match(/ src="([^"]+)"/)[1], u = painted(src, c, repainted); if (u) h = h.replace(` src="${src}"`, ` src="${u}"`); }
+  return h;
+}
+function repainted() { renderCore(true); if ($('#coll').classList.contains('open')) renderColl(); $$('#dcard [data-skin]').forEach(a => { a.innerHTML = skin(a.dataset.skin, +a.dataset.lv, a.dataset.color); }); }
 function coreHTML() {
   const two = S.stage >= 2, base = S.eq.base;
-  const cap = k => capImg(S.eq.cap[k] ? ITEMS[S.eq.cap[k]].art : 'cap_orange');
+  const cap = k => S.eq.cap[k] ? skin(S.eq.cap[k]) : capImg('cap_orange');
   if (!two) {
     const sk = { base1_mint: SK.mint, base1_pink: SK.pink, base1_wood: SK.wood }[base], b = base !== 'white' && hasNew(base) ? A(base, 'cb') : A('kbase_nohook', 'cb').replace('<img ', sk ? `<img style="filter:${sk}" ` : '<img ');
     return `<div class="core c1"><div class="cb">${b}</div>${S.asm < 2 ? '' : `<div class="ck k0">${cap(0)}</div>`}</div>`;
@@ -207,7 +216,7 @@ function coreHTML() {
   return `<div class="core c2"><div class="cb">${A(bid, 'cb' + (base === 'white' ? ' neutral' : ''))}</div><div class="ck k0">${cap(0)}</div><div class="ck k1">${cap(1)}</div></div>`;
 }
 function renderCore(force) {
-  const sig = [S.stage >= 2, S.asm < 2, S.eq.base, S.eq.cap.join(), S.eq.charm, S.eq.led].join('|');
+  const sig = [S.stage >= 2, S.asm < 2, S.eq.base, S.eq.cap.map(c => c && c + lvOf(c) + (S.paint[c] || '')).join(), S.eq.charm, S.eq.led].join('|');
   if (sig === coreSig && !force) return; coreSig = sig;
   const h = coreHTML(), ch = S.eq.charm ? `<div class="chm${S.stage >= 2 ? ' c2' : ''}">${A(ITEMS[S.eq.charm].art)}</div>` : '';
   ['#stage', '#bstage'].forEach(s => { const st = $(s); st.querySelector('.obj').innerHTML = h; st.querySelector('.decor').innerHTML = ch; st.classList.toggle('aura', !!S.eq.led); });
@@ -387,16 +396,16 @@ const SING = { cap: 'cap', base: 'base', sw: 'switch', charm: 'charm', led: 'LED
 function completeChain(c) { collect(c); completePopup(c, 'New ' + SING[ITEMS[c].cat] + '!', 'Added to your Collection · ' + perkTxt(c)); }
 function upgradePopup(c, n) {
   S.stars[c] = n; dirty = true; renderAll();
-  dlg(`<h2>Upgraded ${'★'.repeat(n - 5)}${n}</h2><div class="bigart">${A(ITEMS[c].art)}</div><p><b>${ITEMS[c].name}</b> is now level ${n}</p><div class="stars">${'★'.repeat(n - 4)}</div><p class="devnote" style="opacity:.8">${perkTxt(c)}</p>`, [{ t: 'Nice' }]);
+  dlg(`<h2>Upgraded ${'★'.repeat(n - 5)}${n}</h2><div class="bigart">${A(artAt(c, n))}</div><p><b>${nameAt(c, n)}</b> · level ${n}</p><div class="stars">${'★'.repeat(n - 4)}</div><p class="devnote" style="opacity:.8">${perkTxt(c)}</p>`, ITEMS[c].cat === 'cap' ? useDlgButtons(c) : [{ t: 'Nice' }]);
 }
 
 /* ===== merge board ===== */
-const tileArt = v => v.g ? 'gift' : v.t <= 4 ? v.c + '_t' + v.t : ITEMS[v.c].art;
+const tileArt = v => v.g ? 'gift' : v.t <= 4 ? v.c + '_t' + v.t : artAt(v.c, v.t);
 /* merged from the live version: items that still use shared category art get a per-item colour tint so every item looks different */
 const ITINT = {};
 ['cap', 'base', 'sw', 'charm', 'led'].forEach(cat => { const H = [0, 150, 245, 300, 95, 195]; Object.values(ITEMS).filter(x => x.cat === cat && x.drop).forEach((x, i) => { ITINT[x.id] = `sepia(.55) saturate(2.4) hue-rotate(${H[i % H.length]}deg) brightness(1.03)`; }); });
 const tint = v => ''; /* no shared tint fallbacks for board tiles */
-const tileHTML = (v, extra = '') => `<div class="tile ${v.g ? 'gift' : 't' + v.t} ${extra}${tint(v)}">${A(tileArt(v))}</div>`;
+const tileHTML = (v, extra = '') => `<div class="tile ${v.g ? 'gift' : 't' + v.t}${v.t > 5 && LEVELS[v.c] ? ' own' : ''} ${extra}${tint(v)}">${A(tileArt(v))}</div>`;
 function renderMerge() {
   drain(); const b = $('#board'); let h = '';
   const open = openCells(), price = D.nextRow(S, CFG);
@@ -430,7 +439,8 @@ function burst(p, n) { for (let k = 0; k < n; k++) { const el = document.createE
   el.animate([{ transform: `translate(${p.x - 11}px,${p.y - 11}px) scale(.5)`, opacity: 1 }, { transform: `translate(${p.x - 11 + Math.cos(a) * d}px,${p.y - 11 + Math.sin(a) * d}px) scale(1.1)`, opacity: 0 }], { duration: 500, easing: 'ease-out' }).onfinish = () => el.remove(); } }
 function openGift(i) { /* what is inside: drops.ts (the first gift holds a pair; after some random ones, the piece the board needs) */
   S.board[i] = null; const g = D.openGift(S, CFG, Math.random); track.event('gift_open', { first: +g.first, needed: +g.hit });
-  g.cells.forEach(v => { if (v.c && !placeItem(v)) S.queue.push(v); }); renderMerge(); renderBag(); }
+  const at = center($(`.cell[data-i="${i}"]`));
+  g.cells.forEach(v => { if (v.j) { addJar(v.j, 'gift'); flyJar(v.j, at); } else if (!placeItem(v)) S.queue.push(v); }); renderMerge(); renderBag(); }
 /* locked rows: diamonds open the next one, top to bottom */
 function openRow() {
   const price = D.nextRow(S, CFG); if (price === null) return;
@@ -476,11 +486,12 @@ function closeMerge() { $('#merge').classList.remove('open'); renderBag(); save(
 /* ===== collection ===== */
 function ceHTML(id, o) {
   const it = ITEMS[id], own = owned(id), eq = o.eq;
-  return `<button class="ce${own ? '' : ' lock'}${eq ? ' eq' : ''}" data-id="${id}"><span class="ca">${A(it.art)}</span>${it.name}${own && S.stars[id] > 5 ? `<span class="star">${'★'.repeat(S.stars[id] - 5)}</span>` : ''}${eq ? '<span class="tag">Equipped</span>' : ''}${own ? '' : '<small>Not found yet</small>'}</button>`;
+  return `<button class="ce${own ? '' : ' lock'}${eq ? ' eq' : ''}" data-id="${id}"><span class="ca">${own && it.cat === 'cap' ? skin(id) : A(it.art)}</span>${own ? nameAt(id, lvOf(id)) : it.name}${own && S.stars[id] > 5 ? `<span class="star">${'★'.repeat(S.stars[id] - 5)}</span>` : ''}${eq ? '<span class="tag">Equipped</span>' : ''}${own ? '' : '<small>Not found yet</small>'}</button>`;
 }
 function renderColl() {
   const cc = coreOf(S.stage); let h = '';
   const sec = (title, sub, list) => { h += `<h3>${title}</h3><div class="cgrid">${list.join('')}</div>`; };
+  h += `<div class="jars"><b>Paint</b>${D.COLORS.map(c => `<span class="jarn${S.jars[c] ? '' : ' no'}">${A('jar_' + c)}<i>${S.jars[c] || 0}</i></span>`).join('')}</div>`;
   sec('Caps', ownedCnt('cap') + '/' + itemsOf('cap').length, itemsOf('cap').map(i => ceHTML(i.id, { eq: S.eq.cap.slice(0, cc).includes(i.id) })));
   const whiteTile = `<button class="ce${S.eq.base === 'white' ? ' eq' : ''}" data-base="white"><span class="ca">${A(cc === 1 ? 'kbase_nohook' : 'core2_white')}</span>White base${S.eq.base === 'white' ? '<span class="tag">Equipped</span>' : ''}</button>`;
   const skins = itemsOf('base').filter(x => x.core === cc);
@@ -494,8 +505,25 @@ const ownedCnt = cat => S.coll[cat].length;
 function collClick(e) {
   const b = e.target.closest('.ce'); if (!b) return; const id = b.dataset.id; if (!id) return;
   if (!owned(id)) { showTip(b, 'Not found yet'); return; }
-  const it = ITEMS[id];
+  const it = ITEMS[id]; if (it.cat === 'cap') { capDlg(id); return; }
   dlg(`<h2>${it.name}</h2><div class="bigart">${A(it.art)}</div>${S.stars[id] > 5 ? `<div class="stars">${'★'.repeat(S.stars[id] - 4)}</div>` : ''}<p class="devnote" style="opacity:.8">${perkTxt(id)}<br>Perks (crit, combo...) come later</p>`, useDlgButtons(id));
+}
+/* ===== paint jars: one jar opens one colour for one cap, for good ===== */
+const randColor = () => D.COLORS[Math.floor(Math.random() * D.COLORS.length)];
+function addJar(c, src) { S.jars[c] = (S.jars[c] || 0) + 1; dirty = true; track.event('jar_get', { color: c, source: src }); }
+function flyJar(c, from) { const to = { x: from.x, y: Math.max(60, from.y - 130) }; fly(A('jar_' + c, 'jarfly'), from, to, 700, 40, () => floatAt({ x: Math.max(90, Math.min(innerWidth - 90, to.x)), y: to.y }, `+1 ${PAINT[c].name} paint`)); }
+const hasPaint = (id, c) => !c || (S.paints[id] || []).includes(c);
+/* A cap: its levels, its colours (pick = the colour being looked at), and Use. */
+function capDlg(id, pick) {
+  const cur = S.paint[id] || '', c = pick === undefined ? cur : pick, lv = lvOf(id), own = hasPaint(id, c), again = p => () => capDlg(id, p);
+  const set = () => { if (c) S.paint[id] = c; else delete S.paint[id]; dirty = true; renderAll(); renderColl(); };
+  if (own && c !== cur) set();
+  const lvs = [5, 6, 7].map(n => `<span class="lvc${n <= lv ? '' : ' no'}"><span data-skin="${id}" data-lv="${n}" data-color="${c}">${skin(id, n, c)}</span><i>${n <= lv ? nameAt(id, n) : 'Level ' + n}</i></span>`).join('');
+  const sw = [''].concat(D.COLORS).map(k => `<button class="sw${k === c ? ' on' : ''}${hasPaint(id, k) ? ' got' : ''}" data-c="${k}" aria-label="${k ? PAINT[k].name : 'Original'}">${k ? A('jar_' + k) + (hasPaint(id, k) ? '<i>✓</i>' : `<i>${S.jars[k] || 0}</i>`) : A(ITEMS[id].art)}</button>`).join('');
+  const n = S.jars[c] || 0, use = () => { S.jars[c]--; (S.paints[id] = S.paints[id] || []).push(c); track.event('paint_use', { item: id, color: c }); set(); burst(center($('#dcard')), 12); capDlg(id); };
+  dlg(`<h2>${nameAt(id, lv)}</h2><div class="bigart" data-skin="${id}" data-lv="${lv}" data-color="${c}">${skin(id, lv, c)}</div><div class="lvs">${lvs}</div><div class="sws">${sw}</div><p class="devnote" style="opacity:.8">${own ? perkTxt(id) : n ? `Use 1 ${PAINT[c].name} paint? This cap keeps the colour.` : `No ${PAINT[c].name} paint left`}</p>`,
+    own ? useDlgButtons(id) : [{ t: 'Back', cls: 'gray', cb: again() }, n ? { t: 'Paint', cb: use } : { t: 'Get paint', cb: () => offer('jar', { html: `<h2>${PAINT[c].name} paint</h2><div class="bigart">${A('jar_' + c)}</div><p>One jar paints one cap. Gifts and bosses drop them too.</p>`, ad: 'jar', gems: CFG.jar.gems, info: { color: c }, get: how => { addJar(c, how); capDlg(id, c); }, back: again(c) }) }],
+    { still: pick !== undefined, after() { $$('#dcard .sw').forEach(b => { b.onclick = () => { $('#dlg').classList.remove('show'); dlgOpen = false; capDlg(id, b.dataset.c); }; }); } });
 }
 function openColl() { if (!owned('cap_kitty')) return; closeMerge(); renderColl(); $('#coll').classList.add('open'); }
 function closeColl() { $('#coll').classList.remove('open'); }
@@ -559,8 +587,9 @@ function bossWin() {
   if (!was) { collect(capId); line = `<p><b>${ITEMS[capId].name}</b> added to your Collection</p>`; }
   else if ((S.stars[capId] || 5) < 7) { const n = (S.stars[capId] || 5) + 1; S.stars[capId] = n; reach(capId, n); line = `<div class="stars">${'★'.repeat(n - 4)}</div><p><b>${ITEMS[capId].name}</b> upgraded to ★${n}</p>`; }
   else { addGems(20, 'boss'); line = '<p>Fully upgraded: +20 diamonds</p>'; }
+  for (let k = 0; k < CFG.jar.perBoss; k++) { const c = randColor(); addJar(c, 'boss'); line += `<p class="jarline">${A('jar_' + c)} +1 ${PAINT[c].name} paint</p>`; }
   renderCoins(); renderAll(); save();
-  dlg(`<h2>Boss defeated!</h2><div class="bigart">${A(ITEMS[capId].art)}</div>${line}<p>+${GEMS_WIN} diamonds · ${st >= 2 ? 'Back to the 1-key core' : '2-key core unlocked'}</p><p class="devnote">Coins and upgrades reset. Diamonds, Collection and board items stay.</p>`, [{ t: 'Next stage', cb: () => { nextStage(); } }]);
+  dlg(`<h2>Boss defeated!</h2><div class="bigart">${skin(capId)}</div>${line}<p>+${GEMS_WIN} diamonds · ${st >= 2 ? 'Back to the 1-key core' : '2-key core unlocked'}</p><p class="devnote">Coins and upgrades reset. Diamonds, Collection and board items stay.</p>`, [{ t: 'Next stage', cb: () => { nextStage(); } }]);
 }
 function askQuit(back) { /* confirm first; the fight timer is paused while any dialog is open */
   dlg("<h2>Are you sure?</h2><p>You'll have to tap a while to reach the boss again.</p>", [{ t: 'Quit', cls: 'gray', cb: () => { S.prepTaps = 0; leaveBoss(); renderGoal(); save(); } }, { t: back ? 'Back' : 'Keep fighting', cb: back || (() => {}) }]);

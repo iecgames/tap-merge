@@ -18,6 +18,8 @@ Earlier versions (native Kotlin + Compose, a Preact port of it, the older "Tap &
 - `Tools/sim/`: plays the first 14 days with the game's own rules, to settle the numbers. `node Tools/sim/build.mjs` writes
   the page to `Tools/sim/dist` (open it through a web server, or publish it as an artifact). A steady, attentive player,
   not a forecast.
+- `src/game/paint.ts`: a cap in another colour, made from its picture on the device (no extra art). `Tools/art/draw_levels.py`
+  draws the level 6 and 7 pictures and the paint jars; a new cap also needs its names in `LEVELS` (`items.ts`).
 - `src/platform/native.ts` + `android/.../NativePlugin.java`: rewarded ads through AppLovin MAX.
 - `Tools/art/`: scripts and painted sources (`src/`) of the key pictures.
 - `test/`: every picture and sound the game names is there; the ad rules.
