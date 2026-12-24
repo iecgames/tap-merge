@@ -26,6 +26,7 @@
   "game": {
     "name": "My Tiny Keycaps",
     "shortName": "My Tiny Keycaps",
-    "code": "MTK"
+    "code": "MTK",
+    "bundleId": "com.my.tiny.keycap"
   }
 }
