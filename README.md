@@ -72,12 +72,15 @@ AAB/APK to GCS and posts the build card to Discord.
 - The intro's button is `public/art/btn_base.png` and `btn_cap.png` (keycap angle), and
   `.bmask` in `src/platform.css` hides the cap's foot behind the base. Art sources: `Tools/art/*.svg`, exported at
   640x640; when the base's opening moves, change the numbers in `.bmask` too.
-- Key pictures are generated, never edit the PNGs. Caps and base parts: `python Tools/art/square_keys.py` straightens the
-  sides of the painted sources in `Tools/art/src/`; plain (yellow) cap, finished bases, Keys icon: `python Tools/art/draw_keys.py`
-  draws them (vectors in `Tools/art/keys/`). Every key is seen from above at an angle, with a high front wall; the proportions
-  are at the top of `draw_keys.py`. When a base changes, `.chm` in `src/platform.css` (the hanging charm) may need moving. Then `draw_levels.py` (levels 6/7, jars, book and Merge icons), and last
-  `boxes.py`: it measures every picture, so the merge board draws each tier bigger than the one before (`TIER_SIZE` in
-  `src/game/items.ts`).
+- Key pictures are generated, never edit the PNGs. Every key, switch and key-shaped button is seen from above at an angle, with
+  a high front wall; the proportions are at the top of `draw_keys.py`. Scripts in `Tools/art/` (Pillow, numpy, scipy, Chrome), in this order:
+  1. `square_keys.py` (caps and base pieces from the painted sources in `src/`), `draw_keys.py` (plain cap, finished bases,
+     Keys icon; vectors in `keys/`), `draw_switches.py` (switches and their pieces);
+  2. `draw_levels.py` (levels 6/7, jars, Collection and Merge icons), `draw_icon.py` (launcher icon, splash, `ic_app.png` =
+     the store icon), `draw_story.py` (keys with a pet in the intro);
+  3. `draw_shop.py`, and last `boxes.py`: it measures every picture, so the merge board draws each tier bigger than the one
+     before (`TIER_SIZE` in `src/game/items.ts`).
+- When a base changes, `.chm` in `src/platform.css` (the hanging charm) may need moving.
 - WebViews before Chrome 123 paint `-webkit-text-stroke` over the letters: `src/platform.css` outlines the big texts with
   shadows instead. A new outlined text needs adding there.
 - `src/game/frame.css` is the base style the game is drawn on (body font 14px, `img{max-width:100%}`); it loads under `game.css`.

@@ -87,8 +87,6 @@ def main():
     jobs = [(p, None) for p in glob.glob(A + "/new/cap_*.png") + [A + "/kcap_banana.png"]]
     jobs += [(p, 0.095) for p in glob.glob(A + "/new/base1_*_t?.png")]
     jobs += [(p, 0.09) for p in glob.glob(A + "/new/base2_*_t?.png")]
-    # whole keys with a pet on top (story intro): only as much as the base needs, and no taller, the ears reach the top
-    jobs += [(f"{A}/{n}.png", 0.14, 1.0) for n in ("kk_kitty", "kk_kitty_sad", "kk_puppy", "kk_banana")]
     with ProcessPoolExecutor(min(6, os.cpu_count() or 1)) as ex:
         list(ex.map(one, jobs))
     print(len(jobs), "pictures in", os.path.normpath(OUT))

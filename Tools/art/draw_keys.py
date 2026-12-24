@@ -65,6 +65,7 @@ def cap():
 
 
 def base(skin, keys):
+    from draw_switches import PLAIN, whole  # that module needs this one
     top, wall, light, floor, deep = SKIN[skin]
     w = 384 if keys == 1 else 540
     mid = [192.5] if keys == 1 else [270 - 119.2, 270 + 119.2]
@@ -87,9 +88,8 @@ def base(skin, keys):
              f'<path d="M{a} {y - r - 14}V{y - r}A{r} {r} 0 0 0 {a + r} {y}H{a + r + 10}M{a + r + 24} {y}h6M{b - r - 40} {y}H{b - r}A{r} {r} 0 0 0 {b} {y - r}v-8"/></g>')
     for c in mid:
         o.append(f'<rect x="{c - 101}" y="116" width="202" height="184" rx="32" fill="{deep}"/><rect x="{c - 93}" y="138" width="186" height="158" rx="26" fill="url(#d)"/>'
-                 # the switch: housing and cross stem
-                 f'<rect x="{c - 52}" y="196" width="104" height="104" rx="14" fill="#8f9cc6" stroke="#4a5587" stroke-width="5"/><rect x="{c - 40}" y="206" width="80" height="72" rx="10" fill="#b4c0e4"/>'
-                 f'<path d="M{c - 9} 216h18v18h18v18h-18v18h-18v-18h-18v-18h18z" fill="#eef2ff" stroke="#4a5587" stroke-width="4" stroke-linejoin="round"/>')
+                 # the switch, its foot on the front edge of the recess: that much shows under a cap
+                 f'<g transform="translate({c - 192 * 0.58} {299 - 332 * 0.58}) scale(.58)">{whole(PLAIN, pins=False)}</g>')
     o.append(f'</g><rect x="{x0}" y="{TOP}" width="{bw}" height="{FOOT - TOP}" rx="{R}" fill="none" stroke="{LINE}" stroke-width="8"/></svg>')
     return "".join(o), w * 2
 

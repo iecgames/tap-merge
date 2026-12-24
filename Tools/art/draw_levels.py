@@ -8,6 +8,7 @@ A new cap: a function that returns (level 6, level 7) as SVG, in CAPS, and its i
 """
 import base64, os
 from boxes import A, box
+from draw_icon import YELLOW
 from draw_keys import LINE, path, render
 
 RED, RED_D, RED_L = "#ea3f45", "#b3203a", "#ff8a7d"
@@ -93,11 +94,20 @@ def put(name, cx, cy, size, turn=0):
 
 
 def icons():
-    book = os.path.join(os.path.dirname(os.path.abspath(__file__)), "src", "assets", "new", "icon_book.png")
-    with open(book, "rb") as f:  # the painted book; the plain key covers the old one on its front
-        yield "icon_book", f'<image href="data:image/png;base64,{base64.b64encode(f.read()).decode()}" width="384" height="384"/>' + put("kcap_blank", 213.5, 160, 176)
-    yield "icon_pile", (put("kcap_blank", 98, 262, 142) + put("cap_puppy", 288, 262, 160) + put("cap_kitty", 194, 158, 164)
-                        + put("kd_cherry", 62, 176, 140) + put("kd_star", 324, 92, 152) + put("kd_bow", 196, 326, 124))
+    ln = f'stroke="{LINE}" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"'
+    # a book lying in front of us: cover, below it the pages and the back cover, a ribbon out of the pages
+    yield "icon_book", (
+        f'<rect x="48" y="26" width="288" height="332" rx="46" fill="#7b46bd" {ln}/><path d="M62 262H322V318C322 326 316 330 308 330H76C68 330 62 326 62 318Z" fill="#fff4dc"/>'
+        '<path d="M66 304H318M66 318H318" stroke="#e3c79c" stroke-width="5"/>'
+        f'<path d="M96 296H142V372L119 354 96 372Z" fill="#ffc93a" {ln}/><path d="M97 303H141V312H97Z" fill="#d9920f"/>'
+        f'<path d="M94 26H290C316 26 336 46 336 72V252C336 278 316 296 290 296H94C68 296 48 278 48 252V72C48 46 68 26 94 26Z" fill="#b98af0" {ln}/>'
+        '<path d="M94 32.500H98V289.500H94C72 289.500 54.500 274 54.500 252V72C54.500 50 72 32.500 94 32.500Z" fill="#9a63dc"/><path d="M100 34V288" stroke="#7b46bd" stroke-width="7"/>'
+        '<path d="M56 108H98M56 212H98" stroke="#7b46bd" stroke-width="7"/><path d="M118 278H290C308 278 320 266 320 250" fill="none" stroke="#dcc0ff" stroke-width="9" stroke-linecap="round"/>'
+        '<path d="M124 48H170" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".9"/><path d="M192 48H198" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".9"/>'
+        + f'<g style="filter:{YELLOW}">' + put("kcap_blank", 216, 162, 186) + "</g>")
+    # three keys and two stars
+    star = lambda x, y, k: f'<path transform="translate({x} {y}) scale({k})" d="M0 -26C3 -9 9 -3 26 0 9 3 3 9 0 26 -3 9 -9 3 -26 0 -9 -3 -3 -9 0 -26Z" fill="#ffd23f" stroke="{LINE}" stroke-width="{11 / k:.1f}" stroke-linejoin="round" paint-order="stroke"/>'
+    yield "icon_pile", put("cap_frog", 103, 274, 188) + put("cap_puppy", 281, 278, 190) + put("cap_kitty", 192, 122, 204) + star(58, 82, 1.5) + star(334, 112, 1.15)
 
 
 def main():
