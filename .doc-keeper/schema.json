@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "about": "Default doc-keeper 2.0 documentation structure pack (pure Markdown). Override or extend in doc-keeper.json under \"schema\".",
+  "statuses": ["draft", "review", "current", "stale", "obsolete"],
+  "checklistStatuses": ["todo", "in_progress", "done", "verified", "blocked", "na", "recheck"],
+  "groups": [
+    { "id": "overview", "label": "Overview", "dir": "0-overview" },
+    { "id": "main-gameplay", "label": "Main Gameplay", "dir": "1-main-gameplay" },
+    { "id": "meta-game", "label": "Meta Game", "dir": "2-meta" },
+    {
+      "id": "monet",
+      "label": "Monet",
+      "dir": "3-monet",
+      "groups": [
+        { "id": "economy", "label": "Economy" },
+        { "id": "iaa", "label": "IAA" },
+        { "id": "iap", "label": "IAP" }
+      ]
+    },
+    { "id": "others", "label": "Others", "dir": "4-others" }
+  ],
+  "types": {
+    "feature": {
+      "label": "Game Design & Features",
+      "dir": "features",
+      "template": "feature.md",
+      "codeBound": false,
+      "required": ["title", "type", "status", "summary", "terms"]
+    },
+    "version-control": {
+      "label": "Version Control & Releases",
+      "dir": "features/0-overview",
+      "template": "version-control.md",
+      "codeBound": false,
+      "required": ["title", "type", "status", "summary", "terms"]
+    },
+    "backlog": {
+      "label": "Backlog & AB Ideas",
+      "dir": "features/0-overview",
+      "template": "backlog.md",
+      "codeBound": false,
+      "required": ["title", "type", "status", "summary", "terms"]
+    },
+    "art": {
+      "label": "Art, UI & Audio",
+      "dir": "art",
+      "template": "art.md",
+      "codeBound": false,
+      "required": ["title", "type", "status", "summary", "terms"]
+    },
+    "code": {
+      "label": "Code & Technical",
+      "dir": "code",
+      "template": "code.md",
+      "codeBound": true,
+      "required": ["title", "type", "status", "code", "summary", "terms"]
+    },
+    "qa": {
+      "label": "QA & Test Cases",
+      "dir": "qa/cases",
+      "template": "qa.md",
+      "codeBound": false,
+      "required": ["title", "type", "status", "summary", "terms"]
+    },
+    "decision": {
+      "label": "Decisions (ADRs)",
+      "dir": "decisions",
+      "template": "decision.md",
+      "codeBound": false,
+      "required": ["title", "type", "status", "summary", "terms"]
+    },
+    "guide": {
+      "label": "Project Guides",
+      "dir": "guides",
+      "template": "guide.md",
+      "codeBound": false,
+      "required": ["title", "type", "status", "summary", "terms"]
+    }
+  },
+  "starters": [
+    { "path": "features/0-overview/overview.md", "type": "feature", "template": "overview.md", "title": "Game Overview", "slug": "overview" },
+    { "path": "features/0-overview/backlog.md", "legacyPath": "version-control/backlog.md", "type": "backlog", "title": "Backlog & AB Test Ideas", "slug": "backlog" },
+    { "path": "qa/areas.md", "type": "qa", "title": "QA Areas & Smoke Plan", "slug": "areas" },
+    { "path": "guides/onboarding.md", "type": "guide", "title": "Project Onboarding", "slug": "onboarding" }
+  ]
+}

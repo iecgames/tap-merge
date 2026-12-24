@@ -1,0 +1,32 @@
+{
+  "enabledPlugins": {
+    "bolt-workflow@bolt-kit": true
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.doc-keeper/hooks/agent.mjs\" session-start --agent claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.doc-keeper/hooks/agent.mjs\" prompt --agent claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "enabledMcpjsonServers": [
+    "graphify"
+  ]
+}

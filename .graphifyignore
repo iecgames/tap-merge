@@ -1,0 +1,14 @@
+# doc-keeper: paths graphify skips (gitignore syntax; also excluded from doc-keeper units)
+Library/
+Temp/
+Logs/
+obj/
+Build*/
+UserSettings/
+docs/
+graphify-out/
+.doc-keeper/
+.claude/
+.agents/
+.codex/
+.pi/

@@ -1,0 +1,31 @@
+{
+  "docsDir": "docs",
+  "docsBranch": "docs",
+  "units": null,
+  "agent": [
+    "claude",
+    "codex",
+    "pi"
+  ],
+  "agents": {},
+  "job": {
+    "timeoutMinutes": 30,
+    "waitForPushMinutes": 5
+  },
+  "graph": {
+    "command": null
+  },
+  "assets": false,
+  "assetsContent": false,
+  "trace": {
+    "enabled": false
+  },
+  "qa": {
+    "sharedRepo": true
+  },
+  "game": {
+    "name": "My Tiny Keycaps",
+    "shortName": "My Tiny Keycaps",
+    "code": "MTK"
+  }
+}
