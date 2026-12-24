@@ -1,6 +1,6 @@
 // Bridge to the app's own Capacitor plugin "Native" (android/app/src/main/java/com/tap/merge/idle/NativePlugin.java):
 // AppLovin MAX rewarded, interstitial and banner, Firebase / Facebook events and Remote Config.
-// In the browser there is no plugin and the game keeps the prototype's fake ad.
+// In the browser there is no plugin and the game shows its fake ad.
 import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 
 export type EventParams = Record<string, string | number>;

@@ -1,6 +1,6 @@
 """The plain cap and the finished key bases, drawn as rounded rectangles. Cap: a top face as wide as the cap, a wall in
 front. Base: wider than the cap, a recess the cap sits in, a lip and a wall in front. Writes the vector sources to
-Tools/art/keys/*.svg and the pictures to public/art/keys/*.png.
+Tools/art/keys/*.svg and the pictures to public/assets.
 
   python Tools/art/draw_keys.py            # needs Pillow and Chrome (or CHROME=<path>)
 
@@ -12,7 +12,7 @@ import os, re, subprocess, tempfile
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "..", "..", "public", "art", "keys")
+OUT = os.path.join(HERE, "..", "..", "public", "assets")
 CHROME = os.environ.get("CHROME", r"C:\Program Files\Google\Chrome\Application\chrome.exe")
 LINE = "#010d47"
 TOP, LIP, FOOT, R = 95, 327, 379, 46  # back edge, front edge of the top face, foot of the wall, corner
@@ -23,9 +23,14 @@ SKIN = {  # top face, wall, wall's light corners, recess floor, recess walls
     "pink": ("#ffbdd5", "#e685a8", "#ffa9c7", "#f499ba", "#b95a7c"),
     "wood": ("#efb260", "#c98a42", "#e5a653", "#d4984d", "#a86d31"),
 }
-STAR, ICON = (270, 30, 370, 136), 0.86  # the star's box in the prototype's icon; size of the cap in the icon
+STAR, ICON = (270, 30, 370, 136), 0.86  # the star's box in the painted icon; size of the cap in the icon
 JOBS = [("kcap_blank", None, 1), ("kbase_nohook", "white", 1), ("base1_mint", "mint", 1), ("base1_pink", "pink", 1), ("base1_wood", "wood", 1),
         ("core2_white", "white", 2), ("base2_mint", "mint", 2), ("base2_pink", "pink", 2)]
+
+
+def path(name):
+    """kcap_* are the older set (public/assets), the rest is in public/assets/new."""
+    return os.path.join(OUT, *([] if name.startswith("kcap") else ["new"]), name + ".png")
 
 
 def cap():
@@ -89,18 +94,17 @@ def base(skin, keys):
 
 
 def keys_icon():
-    """The Keys upgrade: the plain cap with the star of the prototype's icon."""
-    im = Image.open(os.path.join(HERE, "..", "..", "public", "assets", "new", "icon_keys.png")).convert("RGBA")
+    """The Keys upgrade: the plain cap with the star of the painted icon."""
+    im = Image.open(os.path.join(HERE, "src", "assets", "new", "icon_keys.png")).convert("RGBA")
     star = im.crop(STAR)
     k = Image.open(os.path.join(OUT, "kcap_blank.png")).resize((round(384 * ICON),) * 2, Image.LANCZOS)
     im = Image.new("RGBA", im.size)
     im.alpha_composite(k, (round(185 - 192.5 * ICON), round(293 - 292 * ICON)))
     im.alpha_composite(star, STAR[:2])
-    im.save(os.path.join(OUT, "icon_keys.png"), optimize=True)
+    im.save(path("icon_keys"), optimize=True)
 
 
 def main():
-    os.makedirs(OUT, exist_ok=True)
     os.makedirs(os.path.join(HERE, "keys"), exist_ok=True)
     y, cells, html = 0, [], ['<body style="margin:0">']
     for name, skin, keys in JOBS:
@@ -120,7 +124,7 @@ def main():
                        check=True, timeout=60, capture_output=True)
         im = Image.open(shot).convert("RGBA")
         for name, w, top in cells:
-            im.crop((0, top, w, top + 768)).save(os.path.join(OUT, name + ".png"), optimize=True)
+            im.crop((0, top, w, top + 768)).save(path(name), optimize=True)
     keys_icon()
     print(len(cells) + 1, "pictures in", os.path.normpath(OUT))
 

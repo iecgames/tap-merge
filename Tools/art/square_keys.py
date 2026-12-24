@@ -1,9 +1,9 @@
-"""Key art seen as a rounded rectangle: straightens the sides of the prototype's caps and base parts, which it draws
-as a trapezoid (narrow top). Faces, colours and outline width stay; only the zone between the middle and the edge stretches.
+"""Key art seen as a rounded rectangle: straightens the sides of the painted caps and base parts, which are
+drawn as a trapezoid (narrow top). Faces, colours and outline width stay; only the zone between the middle and the edge stretches.
 
-  python Tools/art/square_keys.py          # public/assets -> public/art/keys (needs Pillow, numpy)
+  python Tools/art/square_keys.py          # Tools/art/src/assets -> public/assets (needs Pillow, numpy)
 
-Run it again when a sync changes a cap or a base part. The plain cap, the finished bases and the Keys icon are drawn by
+Run it again when a painted source changes. The plain cap, the finished bases and the Keys icon are drawn by
 Tools/art/draw_keys.py instead.
 """
 import glob, os
@@ -12,7 +12,8 @@ import numpy as np
 from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
-OUT = os.path.join(ROOT, "public", "art", "keys")
+SRC = os.path.join(ROOT, "Tools", "art", "src", "assets")
+OUT = os.path.join(ROOT, "public", "assets")
 SS = 4  # supersampling
 TALL = 1.1  # and a little higher than wide; the foot stays where it is
 TAPER = 0.01  # what is left of the taper: the top is 1% narrower
@@ -20,7 +21,7 @@ TAPER = 0.01  # what is left of the taper: the top is 1% narrower
 
 def cap_side():
     """The side of a cap, measured on the plain one (all caps share it): half width at each height above the foot."""
-    a = np.asarray(Image.open(os.path.join(ROOT, "public/assets/kcap_blank.png")).convert("RGBA"))[..., 3] / 255
+    a = np.asarray(Image.open(os.path.join(SRC, "kcap_blank.png")).convert("RGBA"))[..., 3] / 255
     foot = np.where(a.max(1) > 0.5)[0][-1]
     h = np.arange(48, 176)  # between the rounded corners
     half = np.array([a[foot - k].sum() / 2 for k in h])
@@ -77,12 +78,11 @@ def square(im, slope, tall=TALL):
 
 def one(job):
     p, *how = job
-    square(Image.open(p), *how).save(os.path.join(OUT, os.path.basename(p)), optimize=True)
+    square(Image.open(p), *how).save(os.path.join(OUT, os.path.relpath(p, SRC)), optimize=True)
 
 
 def main():
-    os.makedirs(OUT, exist_ok=True)
-    A = os.path.join(ROOT, "public", "assets")
+    A = SRC
     jobs = [(p, None) for p in glob.glob(A + "/new/cap_*.png") + [A + "/kcap_banana.png"]]
     jobs += [(p, 0.095) for p in glob.glob(A + "/new/base1_*_t?.png")]
     jobs += [(p, 0.09) for p in glob.glob(A + "/new/base2_*_t?.png")]
@@ -90,7 +90,7 @@ def main():
     jobs += [(f"{A}/{n}.png", 0.14, 1.0) for n in ("kk_kitty", "kk_kitty_sad", "kk_puppy", "kk_banana")]
     with ProcessPoolExecutor(min(6, os.cpu_count() or 1)) as ex:
         list(ex.map(one, jobs))
-    print(len(os.listdir(OUT)), "pictures in", os.path.normpath(OUT))
+    print(len(jobs), "pictures in", os.path.normpath(OUT))
 
 
 if __name__ == "__main__":

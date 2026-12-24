@@ -1,17 +1,16 @@
-// App shell around the prototype. The game itself is public/proto/game.js (copied from the prototype by
-// Tools/sync-prototype.mjs) and its markup is in index.html; this file only adds what an Android app needs:
+// App shell around the game (src/game/game.js, its markup is in index.html). This file only adds what an Android app needs:
 // real ads (rewarded, interstitial, banner) and tracking (src/platform/ads.ts), the back button, and keeping the
 // game's "away" timer out of ad breaks.
 import { App } from "@capacitor/app";
 import { AdPolicy } from "./platform/ads.ts";
 import { Native, NativeAds, isNative, pageReady } from "./platform/native.ts";
-import "./proto/frame.css"; // the artifact frame's base style, under the game's as in the artifact
-import "./proto/game.css";
+import "./game/frame.css";
+import "./game/game.css";
 import "./platform.css";
 
 declare global {
   interface Window {
-    /** Read by the game's fakeAd() patch: present only in the Android app. */
+    /** Read by the game's fakeAd(): present only in the Android app. */
     TMAds?: { ready(): boolean; show(placement: string): Promise<boolean> };
   }
 }
@@ -50,18 +49,12 @@ function isPlayScreen(): boolean {
   return !!$("#app") && !$("#intro"); // #intro: the story intro of a first launch
 }
 
-function startGame() {
-  const s = document.createElement("script");
-  s.src = "proto/game.js"; // classic script on purpose, see Tools/sync-prototype.mjs
-  document.body.appendChild(s);
-}
-
 if (isNative) {
-  $("#hint")?.remove(); // "Cheat mode: hold to tap": the app has no hold cheat (PATCHES)
+  $("#hint")?.remove(); // "Cheat mode: hold to tap": the app has no hold cheat
   const ads = new NativeAds();
   const policy = new AdPolicy(ads);
   window.TMAds = {
-    // Called by the game's fakeAd patch right before it would show a rewarded ad.
+    // Called by the game's fakeAd right before it would show a rewarded ad.
     ready: () => { const r = ads.ready(); if (!r) policy.rewardNotReady(); return r; },
     show: (placement) => ads.show(placement).then((ok) => { policy.rewardShown(placement, ok); return ok; }),
   };
@@ -87,4 +80,4 @@ if (isNative) {
   void pageReady.then(() => App.addListener("backButton", () => { if (!back()) void App.minimizeApp(); }));
 }
 
-startGame();
+void import("./game/game.js"); // after the platform is set up: the game looks for window.TMAds

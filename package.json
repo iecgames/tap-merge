@@ -7,8 +7,7 @@
     "dev": "vite",
     "test": "node --test \"test/*.test.mjs\"",
     "build": "tsc --noEmit && vite build",
-    "sync": "npm run build && cap sync android",
-    "proto": "node Tools/sync-prototype.mjs"
+    "sync": "npm run build && cap sync android"
   },
   "dependencies": {
     "@capacitor/android": "^8.7.1",

@@ -1,10 +1,10 @@
 # Agent instructions
 
 - Answer concisely; docs, comments and commit messages: what it is, how to use it, what to watch out for.
-- The game is the HTML prototype, copied verbatim by `Tools/sync-prototype.mjs` into `public/proto/game.js`,
-  `src/proto/game.css`, `index.html` and `public/assets/`. Never edit those by hand: change the prototype and run
-  `npm run proto -- <frame url>`. An app-only change to the game goes in `PATCHES` of the sync script, kept minimal.
+- This repo is the game's source (it no longer syncs from the HTML prototype): `src/game/` (game, styles, config),
+  markup in `index.html`, pictures and sounds in `public/assets/`. Edit them here.
 - App-side code: `src/main.ts`, `src/platform/`, `src/platform.css`, `android/`.
+- Key pictures are generated: painted sources in `Tools/art/src/`, scripts in `Tools/art/`. Change those, not the PNGs.
 - Do not name any reference games' names or keywords in source code nor player-facing UI.
 - Verify with `npm test && npm run sync && (cd android && ./gradlew assembleDebug)` before committing.
 
