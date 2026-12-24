@@ -282,7 +282,7 @@ function trialTick() { /* every 250 ms */
   const b = $('#trybtn'), now = Date.now();
   if (S.trial && !trialOn()) { const t = S.trial; S.trial = null; S.tryNext = now + CFG.trial.everyMin * 60000; renderCore(true); dirty = true;
     if (!B && !dlgOpen && !panelOpen()) dlg(`<h2>Time's up!</h2><div class="bigart">${skin(t.id, t.lv, '')}</div><p>Merge ${ITEMS[t.id].drop ? 'caps to keep <b>' + nameAt(t.id, t.lv) + '</b> and its effect' : 'on: a boss holds <b>' + nameAt(t.id, t.lv) + '</b>'}.</p>`, [{ t: 'Open Merge', cb: openMerge }], { close: () => {} }); }
-  const on = trialOn(); if (on) tryPick = null; else if (!tryPick && S.seenItem && S.taps >= CFG.trial.fromTaps && now >= (S.tryNext || 0)) { tryPick = pickTrial(); if (tryPick) $('#tryart').innerHTML = skin(tryPick.id, tryPick.lv, ''); else S.tryNext = now + 3600000; }
+  const on = trialOn(); if (on) { tryPick = null; if (!$('#tryart').firstChild) $('#tryart').innerHTML = skin(S.trial.id, S.trial.lv, ''); /* the game was restarted during a trial */ } else if (!tryPick && S.seenItem && S.taps >= CFG.trial.fromTaps && now >= (S.tryNext || 0)) { tryPick = pickTrial(); if (tryPick) $('#tryart').innerHTML = skin(tryPick.id, tryPick.lv, ''); else S.tryNext = now + 3600000; }
   const show = on || (!!tryPick && !B); if (b.classList.contains('show') !== show) b.classList.toggle('show', show); b.classList.toggle('on', on);
   const tag = on ? fmtCd(S.trial.until - now).slice(3) : 'TRY'; if ($('#trytag').textContent !== tag) $('#trytag').textContent = tag;
 }
