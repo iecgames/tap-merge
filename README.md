@@ -11,7 +11,8 @@ Earlier versions (native Kotlin + Compose, a Preact port of it, the older "Tap &
 - `src/main.ts`: the app shell. Sets up real rewarded ads (`window.TMAds`), the Android back button, keeps ad breaks out
   of the game's "away" timer, then loads the game. `src/platform.css`: local font, safe areas, touch.
 - `src/game/config.ts`: every number to tune; Remote Config key `MTK_Game_Parameters` (JSON, same names, only the fields
-  to change) overrides them from the next launch on. `src/game/economy.ts`: the game's formulas.
+  to change) overrides them from the next launch on. `economy.ts`: the formulas. `drops.ts`: drops, gifts, locked rows.
+  `items.ts`: every item. The simulation (`Tools/sim`) runs these same files.
 - `src/game/track.ts`: what a player does in a visit, for balancing ads and purchases. Events (Firebase only) and their
   fields are listed at its top; coins, taps and bars are sent as totals per visit and per stage, never one by one.
 - `Tools/sim/`: plays the first 14 days with the game's own rules, to settle the numbers. `node Tools/sim/build.mjs` writes

@@ -1,7 +1,9 @@
 /* The game: state, tapping, merge board, collection, boss, shop, story intro. Loaded by src/main.ts. */
 
 import { CFG } from './config.ts';
+import * as D from './drops.ts';
 import * as E from './economy.ts';
+import { ITEMS, coreOf, poolOf } from './items.ts';
 import { Tracker } from './track.ts';
 
 (() => {
@@ -66,19 +68,9 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const fillIcons = () => $$('.ico[data-art]').forEach(e => { if (!e.firstChild) e.innerHTML = A(e.dataset.art); });
 
 /* ===== data ===== */
-const KEY = 'keycap.v1', COLS = 6, CELLS = 60, MAXLV = E.MAXLV;
+const KEY = 'keycap.v1', COLS = D.COLS, CELLS = D.CELLS, MAXLV = E.MAXLV;
 const CATN = { cap: 'Caps', base: 'Bases', sw: 'Switches', charm: 'Charms', led: 'LED' };
-const ITEMS = {};
-const def = (id, cat, name, art, o = {}) => { ITEMS[id] = Object.assign({ id, cat, name, art: art || id, drop: true }, o); };
-def('led_aura', 'led', 'Aura');
-['kitty:Kitty', 'puppy:Puppy', 'frog:Frog', 'flame:Flame', 'ghost:Ghost', 'cloud:Cloud'].forEach(s => { const [k, n] = s.split(':'); def('cap_' + k, 'cap', n + ' cap'); });
-def('cap_banana', 'cap', 'Banana keycap', 'cap_banana', { drop: false }); def('cap_melon', 'cap', 'Melon keycap', 'cap_melon', { drop: false });
-[['base1_mint', 'Mint base', 1], ['base1_pink', 'Pink base', 1], ['base1_wood', 'Wood base', 1], ['base2_mint', 'Mint 2-key base', 2], ['base2_pink', 'Pink 2-key base', 2]].forEach(([i, n, c]) => def(i, 'base', n, i, { core: c }));
-def('sw_red', 'sw', 'Red switch'); def('sw_blue', 'sw', 'Blue switch'); def('sw_brown', 'sw', 'Brown switch');
-def('kd_cherry', 'charm', 'Cherry charm'); def('kd_star', 'charm', 'Star charm'); def('kd_bow', 'charm', 'Bow charm'); def('kd_crown', 'charm', 'Crown charm');
 const SWSND = { sw_red: 'quiet', sw_blue: 'clicky', sw_brown: 'normal' };
-const coreOf = st => st >= 2 ? 2 : 1;
-const poolOf = st => Object.values(ITEMS).filter(x => x.drop && (x.cat !== 'base' || x.core === coreOf(st))).map(x => x.id);
 /* loops: stage 1 <-> stage 2 forever; each loop +5 bar (cap 50), boss HP x1.25 (damage per tap +15% so ~5-6 taps/s stays winnable). Formulas: economy.ts */
 const BOSS = { 1: { time: 30, name: 'Banana', art: 'cap_banana', cap: 'cap_banana' }, 2: { time: 30, name: 'Melon', art: 'cap_melon', cap: 'cap_melon' } };
 const DROP_P = E.DROP_P;
@@ -86,7 +78,7 @@ const DROP_P = E.DROP_P;
 /* ===== state ===== */
 const defState = () => ({ coins: 0, gems: 0, stage: 1, income: 0, items: 0, auto: 0, bar: 0, fills: 0, board: Array(CELLS).fill(null), queue: [],
   coll: { cap: [], base: [], sw: [], charm: [], led: [] }, stars: {}, done: [], reached: {}, eq: { cap: [null, null], base: 'white', sw: null, charm: null, led: null },
-  loot: [], phase: 0, slots: 1, active: ['led_aura'], slot3At: null, unl: { items: false, auto: false }, seenItem: false, firstAt: 0, firstDrop: false, firstGift: false, giftOpened: false, ftueDone: false, stageStart: 0, loop: 0, gateNeed: 2, prepOn: false, prepTaps: 0, newItems: 0, taps: 0, bossWins: 0,
+  loot: [], phase: 0, slots: 1, active: ['led_aura'], slot3At: null, unl: { items: false, auto: false }, seenItem: false, firstAt: 0, firstDrop: false, firstGift: false, giftOpened: false, giftMiss: 0, rows: 0, ftueDone: false, stageStart: 0, loop: 0, gateNeed: 2, prepOn: false, prepTaps: 0, newItems: 0, taps: 0, bossWins: 0,
   devil: false, reveal: 0, asm: 0, rv1f: 0, x2: false, fdN: 0, fdDay: '', fdNext: 0, seenAt: Date.now(), snd: true, ad3: false, hold: true });
 let S = defState();
 let dirty = false, dlgQ = [], dlgOpen = false, adOpen = false, B = null, megaEnd = 0, nextAd = Infinity, sel = null, drag = null, popCell = -1, spawnCells = new Set();
@@ -286,29 +278,17 @@ function fill() {
   S.fills++; track.bar(); if (S.reveal < 2) { if (S.income >= 1) { S.reveal = 2; revT = performance.now(); } applyReveal(); } const r = barReward(); payout(r, center($('#stage'))); renderCoins(); 
   const g = $('#goal'); g.classList.remove('flash'); void g.offsetWidth; g.classList.add('flash');
   if (S.items >= 1 && !S.firstAt) S.firstAt = S.fills + 2 + Math.floor(Math.random() * 3); /* rigged first drop 3-5 bars after Keys Lv1 */
-  if (!S.firstDrop && S.firstAt && S.fills >= S.firstAt) { S.firstDrop = true; dropItem('led_aura', 1, true); }
-  else if (S.seenItem && S.items > 0 && Math.random() < DROP_P) dropRoll();
+  if (!S.firstDrop && S.firstAt && S.fills >= S.firstAt) { S.firstDrop = true; dropItem('led_aura', 1); }
+  else if (S.seenItem && S.items > 0) dropRoll();
   renderCards();
 }
-function chainPick() {
-  const done = S.done.filter(c => ITEMS[c].drop && poolOf(S.stage).includes(c));
-  if (S.phase === 0) return Math.random() < 0.04 ? 'cap_kitty' : 'led_aura';
-  if (S.phase === 2 && done.length && Math.random() < 0.1) return done[Math.floor(Math.random() * done.length)];
-  const a = S.active.filter(c => !owned(c)); const pool = a.length ? a : (done.length ? done : null);
-  return pool ? pool[Math.floor(Math.random() * pool.length)] : null;
-}
-function dropItem(c, t, silent) {
-  if (!c) return; spawnLoot('i', { c, t }, center($('#stage')));
-}
+function dropItem(c, t) { if (c) spawnLoot('i', { c, t }, center($('#stage'))); }
 function dropRoll() {
-  if (Math.random() >= luckyP()) { dropItem(chainPick(), 1); return; }
-  const r = Math.random();
-  if (r < 1 / 3) { dropItem(chainPick(), 1); dropItem(chainPick(), 1); }
-  else if (r < 2 / 3) spawnLoot('i', { g: 1 }, center($('#stage')));
-  else dropItem(chainPick(), Math.random() < 0.25 ? 3 : 2);
-  floatAt(center($('#stage')), 'LUCKY!');
+  const { cells, lucky } = D.rollDrop(S, Math.random), at = center($('#stage'));
+  cells.forEach(v => { if (v) spawnLoot('i', v, at); }); if (lucky) floatAt(at, 'LUCKY!');
 }
-function placeItem(v) { const e = []; S.board.forEach((x, i) => { if (!x) e.push(i); }); if (!e.length) return false; const i = e[Math.floor(Math.random() * e.length)]; S.board[i] = v; spawnCells.add(i); markSeen(); if (v.c) reach(v.c, v.t); return true; }
+const openCells = () => D.openCells(S, CFG);
+function placeItem(v) { const e = [], n = openCells(); S.board.forEach((x, i) => { if (!x && i < n) e.push(i); }); if (!e.length) return false; const i = e[Math.floor(Math.random() * e.length)]; S.board[i] = v; spawnCells.add(i); markSeen(); if (v.c) reach(v.c, v.t); return true; }
 function reach(c, t) { if (t <= (S.reached[c] || 0)) return; S.reached[c] = t; if (t > 1) track.event('merge_new_tier', { item: c, tier: t }); }
 function drain() { while (S.queue.length) { if (!placeItem(S.queue[0])) break; S.queue.shift(); } }
 const hasPair = () => { const m = {}; for (const v of S.board) { if (!v || v.g || v.t >= 7) continue; const k = v.c + v.t; if (m[k]) return true; m[k] = 1; } return false; };
@@ -356,14 +336,7 @@ function sweepAt(x, y) { const el = document.elementFromPoint(x, y), pk = el && 
 function buyUp(k) { const c = cost(k); if (S[k] >= MAXLV || S.coins < c) return; addCoins(-c, k); S[k]++; track.event('upgrade_buy', { up: k, lv: S[k], price: c }); renderCoins(); renderCards(); renderGoal(); }
 
 /* ===== chains / collection ===== */
-function refill() {
-  S.active = S.active.filter(c => !owned(c) && poolOf(S.stage).includes(c));
-  while (S.active.length < S.slots) {
-    const all = poolOf(S.stage).filter(c => !S.active.includes(c) && !owned(c)); if (!all.length) break;
-    const p = all;
-    S.active.push(p[Math.floor(Math.random() * p.length)]);
-  }
-}
+const refill = () => D.refill(S, Math.random);
 function collect(id) {
   const it = ITEMS[id]; if (!it || owned(id)) return; markSeen(); S.coll[it.cat].push(id); S.done.push(id); S.stars[id] = 5; reach(id, 5);
   if (id === 'led_aura' && S.phase === 0) { S.phase = 1; S.slots = 1; S.active = ['cap_kitty']; }
@@ -426,8 +399,10 @@ const tint = v => ''; /* no shared tint fallbacks for board tiles */
 const tileHTML = (v, extra = '') => `<div class="tile ${v.g ? 'gift' : 't' + v.t} ${extra}${tint(v)}">${A(tileArt(v))}</div>`;
 function renderMerge() {
   drain(); const b = $('#board'); let h = '';
-  for (let i = 0; i < CELLS; i++) { const v = S.board[i], r = Math.floor(i / COLS), cl = (i % COLS + r) % 2;
+  const open = openCells(), price = D.nextRow(S, CFG);
+  for (let i = 0; i < open; i++) { const v = S.board[i], r = Math.floor(i / COLS), cl = (i % COLS + r) % 2;
     h += `<div class="cell c${cl}${sel === i ? ' sel' : ''}" data-i="${i}">${v ? tileHTML(v, (i === popCell ? 'pop ' : '') + (spawnCells.has(i) ? 'spawn' : '')) : ''}</div>`; }
+  for (let i = open; i < CELLS; i += COLS) h += i === open ? `<button class="lrow next" aria-label="Open ${COLS} more cells for ${price} diamonds">${A('lock')}<span class="buy blue">${A('gem')} ${price}</span></button>` : `<div class="lrow">${A('lock')}</div>`;
   b.innerHTML = h; popCell = -1; spawnCells.clear();
   renderFoot();
 }
@@ -453,8 +428,15 @@ function mergeInto(i, j) {
 }
 function burst(p, n) { for (let k = 0; k < n; k++) { const el = document.createElement('div'); el.className = 'fly'; el.style.width = el.style.height = '22px'; el.innerHTML = A('sparkle'); document.body.appendChild(el); const a = k / n * 6.283 + Math.random() * .5, d = 40 + Math.random() * 30;
   el.animate([{ transform: `translate(${p.x - 11}px,${p.y - 11}px) scale(.5)`, opacity: 1 }, { transform: `translate(${p.x - 11 + Math.cos(a) * d}px,${p.y - 11 + Math.sin(a) * d}px) scale(1.1)`, opacity: 0 }], { duration: 500, easing: 'ease-out' }).onfinish = () => el.remove(); } }
-function openGift(i) { S.board[i] = null; const first = !S.giftOpened; S.giftOpened = true; track.event('gift_open', { first: +first }); const n = first ? 3 + Math.floor(Math.random() * 3) : 2, c0 = S.active.filter(c => !owned(c))[0] || chainPick(); /* first gift: 3-5 items, the first two are a pair */
-  for (let k = 0; k < n; k++) { const c = first && k < 2 ? c0 : chainPick(); if (c) { const v = { c, t: first ? 1 : Math.random() < 0.3 ? 2 : 1 }; if (!placeItem(v)) S.queue.push(v); } } renderMerge(); renderBag(); }
+function openGift(i) { /* what is inside: drops.ts (the first gift holds a pair; after some random ones, the piece the board needs) */
+  S.board[i] = null; const g = D.openGift(S, CFG, Math.random); track.event('gift_open', { first: +g.first, needed: +g.hit });
+  g.cells.forEach(v => { if (v.c && !placeItem(v)) S.queue.push(v); }); renderMerge(); renderBag(); }
+/* locked rows: diamonds open the next one, top to bottom */
+function openRow() {
+  const price = D.nextRow(S, CFG); if (price === null) return;
+  offer('board', { html: `<h2>More room</h2><div class="offic">${A('lock')}<b>+${COLS} cells</b></div><p>${openCells()} of ${CELLS} cells are open.</p>`, gems: price, info: { row: S.rows + 1, price },
+    get: () => { const from = openCells(); S.rows++; track.event('board_unlock', { row: S.rows, price, cells: openCells() }); renderMerge(); for (let i = from; i < openCells(); i++) { const c = $(`.cell[data-i="${i}"]`); if (c) c.classList.add('fresh'); } burst(center($(`.cell[data-i="${from + 2}"]`)), 12); } });
+}
 function boardDown(e) {
   const cell = e.target.closest('.cell'); if (!cell) return; const i = +cell.dataset.i, v = S.board[i]; if (!v) return;
   drag = { i, x0: e.clientX, y0: e.clientY, moved: false, ghost: null }; if (v.c) { footChain = v.c; renderFoot(); }
@@ -920,6 +902,7 @@ function welcomeBack() {
 function boot() {
   const o = load(); S = Object.assign(defState(), o || {}); if (o && o.asm === undefined) S.asm = 3; /* existing save: no assembly beat */ if (o && !S.ftueDone && (o.taps > 0 || o.coins > 0 || (o.done && o.done.length) || o.seenItem || o.stage > 1 || o.loop > 0 || (o.queue && o.queue.length))) S.ftueDone = true; /* existing progress: no FTUE */ if (o && o.reveal === undefined) S.reveal = (o.ftueDone || S.ftueDone || o.taps > 0 || o.coins > 0 || o.income > 0 || (o.unl && o.unl.items) || o.stage > 1 || o.loop > 0 || (o.done && o.done.length) || o.seenItem) ? 2 : 0; S.coll = Object.assign(defState().coll, S.coll); S.eq = Object.assign(defState().eq, S.eq); if (Array.isArray(S.board) && S.board.length === 54) S.board = S.board.concat(Array(6).fill(null)); if (!Array.isArray(S.board) || S.board.length !== CELLS) S.board = Array(CELLS).fill(null);
   if (S.stage >= 3) { S.loop = Math.floor((S.stage - 1) / 2); S.stage = (S.stage - 1) % 2 + 1; } S.loop = S.loop || 0;
+  for (let i = openCells(); i < CELLS; i++) if (S.board[i]) { S.queue.push(S.board[i]); S.board[i] = null; } /* pieces under a locked row wait for a free cell */
   S.unl = Object.assign({ items: false, auto: false }, S.unl || {}); if (!S.fix26) { S.fix26 = true; for (const t of [6, 7]) Object.keys(ITEMS).forEach(c => { const idx = []; S.board.forEach((v, i) => { if (v && v.c === c && v.t === t) idx.push(i); }); if (idx.length === 1 && (S.stars[c] || 5) === t) S.board[idx[0]] = null; }); } /* old saves: a lone stuck first-unlock ★6/★7 leaves the board; duplicates are kept */ if (S.first || S.done.length || S.board.some(Boolean) || (S.queue && S.queue.length) || S.stage > 1 || S.loop > 0) { S.seenItem = S.firstDrop = S.firstGift = true; } syncUnl();
   fillIcons();
   $('#stage').addEventListener('pointerdown', e => stageDown(e, $('#stage'))); $('#bstage').addEventListener('pointerdown', e => stageDown(e, $('#bstage'))); $('#bstagewrap').addEventListener('pointerdown', e => { if (!e.target.closest('#bstage')) stageDown(e, $('#bstage')); });
@@ -930,7 +913,7 @@ function boot() {
   $('#bag').onclick = () => S.seenItem ? openMerge() : showTip($('#bag'), 'Unlocks with your first item'); $('#mclose').onclick = closeMerge; $('#collbtn').onclick = openColl; $('#cclose').onclick = closeColl;
   $('#gear').onclick = openSettings; $('#gempill').onclick = openShop; $('#sclose').onclick = () => $('#shop').classList.remove('open');
   $('#shopin').addEventListener('click', shopClick); $('#collin').addEventListener('click', e => { const w = e.target.closest('[data-base="white"]'); if (w) { swapEquip('white'); return; } collClick(e); });
-  $('#board').addEventListener('pointerdown', boardDown); addEventListener('pointermove', boardMove); addEventListener('pointerup', boardUp); addEventListener('pointercancel', () => { if (drag) { if (drag.ghost) drag.ghost.remove(); drag = null; renderMerge(); } });
+  $('#board').addEventListener('click', e => { if (e.target.closest('.lrow.next')) openRow(); }); $('#board').addEventListener('pointerdown', boardDown); addEventListener('pointermove', boardMove); addEventListener('pointerup', boardUp); addEventListener('pointercancel', () => { if (drag) { if (drag.ghost) drag.ghost.remove(); drag = null; renderMerge(); } });
   $('#ad').onclick = watchMega;
   const free = () => !B && !dlgOpen && !adOpen && !$('#merge').classList.contains('open') && !$('#coll').classList.contains('open') && !$('#shop').classList.contains('open');
   $('#app').addEventListener('pointerdown', e => { if (!free()) return; sweeping = true; sweepAt(e.clientX, e.clientY); });
