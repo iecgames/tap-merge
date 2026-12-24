@@ -4,7 +4,7 @@
 //   session_end    the visit so far when the app goes to the background; a return within 5 min is the next `part` of the same `sid`
 //   stage_end      a boss was beaten: time, tries, ads used, levels
 //   currency_flow  coins / diamonds per source, sent with session_end and stage_end
-//   offer_show, offer_choose (choice = sra | gem | iap | close)
+//   offer_show, offer_choose (choice = sra | gem | iap | close | short = wanted to pay diamonds, had too few)
 //   upgrade_buy, gift_open, merge_new_tier, board_unlock, iap_show, iap_start, iap_done
 //
 // Every event carries the player: p_day (1 = first day), p_gems (earned so far), p_sra, p_sra_today, p_iap, level.
@@ -14,7 +14,7 @@ export type Sink = (name: string, params: Params) => void;
 export interface Profile {
   firstDay: number; today: number; gems: number; sra: number; sraToday: number; iap: number; iapUsd: number;
   /** Choices in top-up popups, and ad / diamond choices since the last paid offer. */
-  picks: { sra: number; gem: number; iap: number; close: number }; sincePaid: number;
+  picks: { sra: number; gem: number; iap: number; close: number; short: number }; sincePaid: number;
 }
 interface Session { sid: number; part: number; at: number; tap: number; auto: number; bars: number; sra: number; coinIn: number; coinOut: number; gemIn: number; gemOut: number }
 interface Stage { sec: number; tries: number; sra: number }
@@ -38,7 +38,7 @@ export class Tracker {
   constructor(sink: Sink, now = () => Date.now(), store: Pick<Storage, "getItem" | "setItem"> | null = null) {
     this.sink = sink; this.now = now; this.store = store;
     const day = localDay(now());
-    const base: Profile = { firstDay: day, today: day, gems: 0, sra: 0, sraToday: 0, iap: 0, iapUsd: 0, picks: { sra: 0, gem: 0, iap: 0, close: 0 }, sincePaid: 0 };
+    const base: Profile = { firstDay: day, today: day, gems: 0, sra: 0, sraToday: 0, iap: 0, iapUsd: 0, picks: { sra: 0, gem: 0, iap: 0, close: 0, short: 0 }, sincePaid: 0 };
     let saved: { p?: Partial<Profile>; st?: Stage; sid?: number } = {};
     try { saved = JSON.parse(store?.getItem(KEY) || "{}") || {}; } catch { /* broken: start over */ }
     this.p = { ...base, ...saved.p, picks: { ...base.picks, ...saved.p?.picks } };
@@ -75,7 +75,7 @@ export class Tracker {
   sra() { this.rollDay(); this.p.sra++; this.p.sraToday++; this.s.sra++; this.st.sra++; this.save(); }
 
   offerShow(place: string, params: Params = {}) { this.event("offer_show", { place, ...params }); }
-  offerChoose(place: string, choice: "sra" | "gem" | "iap" | "close", params: Params = {}) {
+  offerChoose(place: string, choice: "sra" | "gem" | "iap" | "close" | "short", params: Params = {}) {
     this.p.picks[choice]++; if (choice === "sra" || choice === "gem") this.p.sincePaid++; if (choice === "iap") this.p.sincePaid = 0;
     this.save(); this.event("offer_choose", { place, choice, ...params });
   }

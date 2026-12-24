@@ -14,6 +14,9 @@ Earlier versions (native Kotlin + Compose, a Preact port of it, the older "Tap &
   to change) overrides them from the next launch on. `src/game/economy.ts`: the game's formulas.
 - `src/game/track.ts`: what a player does in a visit, for balancing ads and purchases. Events (Firebase only) and their
   fields are listed at its top; coins, taps and bars are sent as totals per visit and per stage, never one by one.
+- `Tools/sim/`: plays the first 14 days with the game's own rules, to settle the numbers. `node Tools/sim/build.mjs` writes
+  the page to `Tools/sim/dist` (open it through a web server, or publish it as an artifact). A steady, attentive player,
+  not a forecast.
 - `src/platform/native.ts` + `android/.../NativePlugin.java`: rewarded ads through AppLovin MAX.
 - `Tools/art/`: scripts and painted sources (`src/`) of the key pictures.
 - `test/`: every picture and sound the game names is there; the ad rules.

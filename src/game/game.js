@@ -106,7 +106,7 @@ function addGems(v, src) { S.gems = Math.max(0, S.gems + v); track.flow('gem', v
 const barMax = () => E.barMax(S), barReward = () => E.barReward(S), tapMul = () => E.tapMul(S);
 const collected = () => S.done.length;
 const eqCount = () => S.eq.cap.slice(0, coreOf(S.stage)).filter(Boolean).length + (S.eq.base !== 'white' ? 1 : 0) + ['sw', 'charm', 'led'].filter(k => S.eq[k]).length;
-const bossDmg = () => E.bossDmg(S, eqCount()), autoRate = () => E.autoRate(S), luckyP = () => E.luckyP(S), cost = k => E.cost(S, k);
+const bossDmg = () => E.bossDmg(S, CFG, eqCount()), autoRate = () => E.autoRate(S), luckyP = () => E.luckyP(S), cost = k => E.cost(S, k);
 function fmt(n) { if (n < 100) return String(+n.toFixed(2)); if (n < 10000) return String(Math.floor(n)); if (n < 1e6) return (n / 1000).toFixed(1) + 'k'; return (n / 1e6).toFixed(2) + 'M'; }
 const itemsOf = cat => Object.values(ITEMS).filter(x => x.cat === cat);
 const ownedAll = () => Object.values(S.coll).flat();
@@ -151,9 +151,10 @@ function dlg(html, btns, opt) {
 function nextDlg() {
   const d = dlgQ.shift(); if (!d) { dlgOpen = false; $('#dlg').classList.remove('show'); return; }
   dlgOpen = true; const c = $('#dcard'); c.style.animation = 'none'; void c.offsetWidth; c.style.animation = '';
-  c.innerHTML = d.html + `<div class="dbtns">${d.btns.map((b, i) => `<button class="buy ${b.cls || ''}" data-b="${i}">${b.t}</button>`).join('')}</div>`;
+  c.innerHTML = (d.opt.close ? '<button class="dclose" aria-label="Close">&#10005;</button>' : '') + d.html + `<div class="dbtns">${d.btns.map((b, i) => `<button class="buy ${b.cls || ''}" data-b="${i}">${b.t}</button>`).join('')}</div>`;
   $('#dlg').classList.add('show');
-  $$('#dcard [data-b]').forEach(b => { b.onclick = () => { const x = d.btns[+b.dataset.b]; $('#dlg').classList.remove('show'); dlgOpen = false; if (x.cb) x.cb(); if (!dlgOpen) nextDlg(); }; });
+  const end = cb => { $('#dlg').classList.remove('show'); dlgOpen = false; if (cb) cb(); if (!dlgOpen) nextDlg(); };
+  $$('#dcard [data-b]').forEach(b => { b.onclick = () => end(d.btns[+b.dataset.b].cb); }); if (d.opt.close) $('#dcard .dclose').onclick = () => end(d.opt.close);
   if (d.opt.after) d.opt.after();
 }
 /* Android app: a real rewarded ad (AppLovin MAX) instead of the browser's fake ad. No ad or no reward: a lost
@@ -170,6 +171,27 @@ function fakeAd(place, msg, done) { /* place: the ad placement in reports */
   $('#admsg').textContent = msg; o.classList.remove('done'); o.classList.add('show'); $('#adcount').textContent = n + 's';
   const iv = setInterval(() => { n--; if (n <= 0) { clearInterval(iv); $('#adcount').textContent = 'Reward ready'; o.classList.add('done'); } else $('#adcount').textContent = n + 's'; }, 1000);
   $('#adx').onclick = () => { o.classList.remove('show'); adOpen = false; track.sra(); done && done(); };
+}
+/* One popup for everything an ad or diamonds can pay: o.html, o.ad (ad placement; none = no ad button), o.adT (its text),
+   o.gems (price; 0 = no diamond button), o.gemT, o.info (for the report), o.get(how) = hand it over. */
+function offer(place, o) {
+  const info = o.info || {}, btns = [];
+  const choose = (how, more) => track.offerChoose(place, how, Object.assign({}, info, more));
+  if (o.ad) btns.push({ t: A('ad') + ' ' + (o.adT || 'Free'), cb: () => { choose('sra'); fakeAd(o.ad, 'Reward in', () => { o.get('sra'); renderAll(); save(); }); } });
+  if (o.gems) btns.push({ t: A('gem') + ' ' + o.gems + (o.gemT ? ' · ' + o.gemT : ''), cls: S.gems >= o.gems ? 'blue' : 'gray', cb: () => {
+    if (S.gems < o.gems) { choose('short'); needGems(o.gems); return; }
+    choose('gem'); addGems(-o.gems, place); o.get('gem'); renderAll(); save(); } });
+  track.offerShow(place, Object.assign({ gems: o.gems || 0, by_sra: o.ad ? 1 : 0 }, info));
+  dlg(o.html, btns, { close: () => choose('close') });
+}
+function needGems(n) { dlg(`<h2>Not enough diamonds</h2><div class="bigart">${A('gem')}</div><p>You need <b>${n - S.gems}</b> more. Beat a boss for <b>+${CFG.gems.bossWin}</b>, or look in the shop.</p>`, [{ t: 'Shop', cls: 'blue', cb: openShop }], { close: () => {} }); }
+function openShop() { renderShop(); $('#shop').classList.add('open'); }
+/* Short of coins for an upgrade: an ad (its coins cover what is missing) or diamonds, then the upgrade is bought. */
+function topUp(k) {
+  const price = cost(k), t = E.topUp(S, CFG, price, S.coins), [, ic, nm] = UP.find(u => u[0] === k);
+  const get = v => () => { addCoins(v, 'topup'); buyUp(k); };
+  offer('coins', { html: `<h2>Not enough coins</h2><div class="offic">${A(ic)}<b>${nm} Lv ${S[k] + 1}</b></div><p>Price ${A('coin', 'inl')}<b>${fmt(price)}</b> · you need ${A('coin', 'inl')}<b>${fmt(Math.max(0.01, t.short))}</b> more</p><p class="devnote">${t.bySra ? `An ad gives ${CFG.sra.minutes} minutes of coins` : `Too much for one ad: diamonds give ${A('coin', 'inl')}${fmt(t.gemCoins)}`}</p>`,
+    ad: t.bySra ? 'coins' : '', adT: '+' + fmt(t.sraCoins) + ' ' + A('coin'), gems: t.gems, info: { up: k, lv: S[k] + 1, price, short: +t.short.toFixed(2) }, get: how => get(how === 'sra' ? t.sraCoins : t.gemCoins)() });
 }
 function iapSheet(name, price, artId, onBuy) {
   $('#iapsheet').innerHTML = `<div style="font-weight:600;font-size:15px">Confirm purchase (DEMO)</div><div class="iaprow"><div class="iapicon">${A(artId)}</div><div><b>${name}</b><br><small style="color:#666">Keycap Merge Test · no real payment</small></div></div><div style="font-size:22px;font-weight:600;margin:14px 0 0">${price}</div><button class="iapbuy" id="iapbuy">Buy (demo)</button><button class="iapcancel" id="iapcancel">Close</button>`;
@@ -502,7 +524,7 @@ const fmtCd = ms => { const t = Math.max(0, Math.ceil(ms / 1000)), h = Math.floo
 function renderShop() {
   const left = S.fdNext - Date.now();
   $('#shopin').innerHTML = !S.seenItem ? '<div class="sbox"><div class="stag">Free +1 ' + A('gem') + '</div><div class="srow"><div class="sdesc">Unlocks with your first item</div></div></div>'
-    : '<div class="sbox"><div class="stag">Free +1 ' + A('gem') + '</div><div class="srow"><span class="big">' + A('gem') + '<b>+1</b></span><div class="sdesc">Watch an ad<small>Once every 4 hours</small>' + (left > 0 ? '<button class="buy off" data-cd>' + fmtCd(left) + '</button>' : '<button class="buy" data-fd>' + A('ad') + ' Free</button>') + '</div></div></div>';
+    : '<div class="sbox"><div class="stag">Free +' + CFG.gems.freeAd + ' ' + A('gem') + '</div><div class="srow"><span class="big">' + A('gem') + '<b>+' + CFG.gems.freeAd + '</b></span><div class="sdesc">Watch an ad<small>Once every ' + CFG.gems.freeEveryHours + ' hours</small>' + (left > 0 ? '<button class="buy off" data-cd>' + fmtCd(left) + '</button>' : '<button class="buy" data-fd>' + A('ad') + ' Free</button>') + '</div></div></div>';
 }
 function shopClick(e) {
   if (e.target.closest('[data-fd]') && S.fdNext - Date.now() <= 0) { $('#shop').classList.remove('open'); fakeAd('free_gem', 'Free diamond in', () => { addGems(CFG.gems.freeAd, 'free_ad'); S.fdNext = Date.now() + FD_CD; renderCoins(); save(); renderShop(); $('#shop').classList.add('open'); bump($('#gempill')); }); }
@@ -902,11 +924,11 @@ function boot() {
   fillIcons();
   $('#stage').addEventListener('pointerdown', e => stageDown(e, $('#stage'))); $('#bstage').addEventListener('pointerdown', e => stageDown(e, $('#bstage'))); $('#bstagewrap').addEventListener('pointerdown', e => { if (!e.target.closest('#bstage')) stageDown(e, $('#bstage')); });
   addEventListener('pointerup', stageUp); addEventListener('pointercancel', stageUp); ['#stage', '#bstage'].forEach(q => $(q).addEventListener('pointerleave', e => { const r = e.currentTarget.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) stageUp(); })); /* overlays (coins) that cover the pointer do not count as leaving */
-  $('#cards').addEventListener('click', e => { const b = e.target.closest('[data-up]'); if (!b) return; const k = b.dataset.up; if (!unlocked(k)) { showTip(b, HINT[k]); return; } buyUp(k); });
+  $('#cards').addEventListener('click', e => { const b = e.target.closest('[data-up]'); if (!b) return; const k = b.dataset.up; if (!unlocked(k)) { showTip(b, HINT[k]); return; } if (S[k] >= MAXLV) return; if (S.coins >= cost(k)) buyUp(k); else if (S.seenItem) topUp(k); else showTip(b, `Need ${fmt(Math.max(0.01, cost(k) - S.coins))} more coins`); });
   $('#goal').onclick = () => { if (prepFull() && !B) startBoss(); };
   $('#bclose').onclick = () => { if (B && B.phase !== 'won' && !dlgOpen) askQuit(); };
   $('#bag').onclick = () => S.seenItem ? openMerge() : showTip($('#bag'), 'Unlocks with your first item'); $('#mclose').onclick = closeMerge; $('#collbtn').onclick = openColl; $('#cclose').onclick = closeColl;
-  $('#gear').onclick = openSettings; $('#gempill').onclick = () => { renderShop(); $('#shop').classList.add('open'); }; $('#sclose').onclick = () => $('#shop').classList.remove('open');
+  $('#gear').onclick = openSettings; $('#gempill').onclick = openShop; $('#sclose').onclick = () => $('#shop').classList.remove('open');
   $('#shopin').addEventListener('click', shopClick); $('#collin').addEventListener('click', e => { const w = e.target.closest('[data-base="white"]'); if (w) { swapEquip('white'); return; } collClick(e); });
   $('#board').addEventListener('pointerdown', boardDown); addEventListener('pointermove', boardMove); addEventListener('pointerup', boardUp); addEventListener('pointercancel', () => { if (drag) { if (drag.ghost) drag.ghost.remove(); drag = null; renderMerge(); } });
   $('#ad').onclick = watchMega;

@@ -26,7 +26,7 @@ const click = (s: string) => { const el = $(s); if (!el) return false; el.click(
 function back(): boolean {
   if (shown("#iap", "show")) return click("#iapcancel"); // demo purchase sheet
   if (shown("#adov", "show")) return true; // the browser's fake ad: only its own button closes it
-  if (shown("#dlg", "show")) { click("#dcard .dbtns .buy.gray"); return true; } // Close / Quit / Claim; a dialog without one stays
+  if (shown("#dlg", "show")) { if (!click("#dcard .dclose")) click("#dcard .dbtns .buy.gray"); return true; } // Close / Quit / Claim; a dialog without one stays
   if (shown("#boss", "show")) return click("#bclose"); // asks before leaving the fight
   if (shown("#coll", "open")) return click("#cclose");
   if (shown("#shop", "open")) return click("#sclose");

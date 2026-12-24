@@ -189,6 +189,13 @@ button{font-family:inherit;color:inherit}
 #dcard p{margin:6px 0;font-size:15px}
 #dcard .dbtns{display:flex;gap:10px;margin-top:14px}
 #dcard .dbtns .buy{height:44px;font-size:17px;margin-top:0}
+#dcard .dbtns .buy .art{width:24px;height:24px}
+#dcard{position:relative}
+.dclose{position:absolute;right:8px;top:8px;width:40px;height:40px;border:3px solid var(--navy);border-radius:12px;background:linear-gradient(#ff9a9a,#e33b3b);color:#fff;font-size:18px;font-weight:700;cursor:pointer;padding:0}
+#dcard .dclose+h2{padding:0 40px}
+.offic{display:inline-flex;align-items:center;gap:10px;margin:8px auto 4px;padding:8px 18px 8px 12px;border:3px solid var(--navy);border-radius:16px;background:#fbf0d6;font-size:19px}
+.offic .art{width:44px;height:44px}
+.art.inl{width:20px;height:20px;vertical-align:-4px;margin:0 2px;display:inline-block}
 #dcard .bigart{width:150px;height:150px;margin:6px auto;position:relative;display:flex;align-items:center;justify-content:center}
 #dcard .bigart .art{width:100%;height:100%;filter:drop-shadow(0 0 16px rgba(255,210,80,.9))}
 #dcard .bigart::before{content:"";position:absolute;inset:-16%;border-radius:50%;background:repeating-conic-gradient(rgba(255,214,70,.6) 0 9deg,rgba(255,214,70,0) 9deg 18deg);-webkit-mask-image:radial-gradient(circle,#000 30%,transparent 70%);mask-image:radial-gradient(circle,#000 30%,transparent 70%);animation:spin 9s linear infinite}

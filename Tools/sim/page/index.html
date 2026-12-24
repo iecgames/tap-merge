@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mô phỏng 14 ngày</title>
+<meta name="claude:search" content="Bản mô phỏng tiến trình người chơi game tap và merge theo từng ngày, chạy bằng công thức thật của game. Chỉnh phút chơi, tốc độ tap, số quảng cáo xem mỗi ngày và các con số của game, rồi xem coin, cấp, món mở được, kim cương, ô bàn và ngày bị kẹt. Mỗi ngày là một phím bấm, bên dưới là các biểu đồ đường. Còn gọi là economy simulator, balance calculator.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<header class="band top">
+  <h1 id="find">Đang tính 14 ngày…</h1>
+  <p id="sub">Mỗi phím là một ngày chơi. Bấm một phím để xem số của ngày đó.</p>
+  <div id="keys" role="group" aria-label="Chọn ngày"></div>
+  <dl id="figs"></dl>
+</header>
+<main>
+<section class="band player">
+  <h2>Người chơi</h2>
+  <div class="presets" id="presets" role="group" aria-label="Kiểu người chơi"></div>
+  <div class="fields" id="pf"></div>
+</section>
+<section class="band">
+  <h2>Từng con số đi thế nào qua các ngày</h2>
+  <p class="note"><i class="ln"></i> số đang thử <i class="ln base"></i> số hiện tại của game, cùng kiểu người chơi</p>
+  <div id="charts"></div>
+</section>
+<section class="band tune">
+  <h2>Thử đổi số của game</h2>
+  <p>Đổi ở đây chỉ để xem kết quả, game không thay đổi. Ưng số nào thì chép đoạn JSON vào Remote Config, key <code>MTK_Game_Parameters</code>.</p>
+  <div class="fields" id="cf"></div>
+  <div class="json"><pre id="json"></pre><button id="copy" type="button">Chép JSON</button><button id="reset" type="button">Về số hiện tại</button></div>
+</section>
+<section class="band">
+  <h2>Bảng số</h2>
+  <div class="scroll"><table id="table"></table></div>
+</section>
+<section class="band how">
+  <h2>Cách tính và giới hạn</h2>
+  <ul>
+    <li>Công thức tiền, luật rơi đồ, quà và khoá ô lấy từ chính code của game. Mỗi số là trung bình của nhiều lượt chơi giả lập.</li>
+    <li>Người chơi giả lập tap đều tay, ghép hết mọi cặp, luôn mua nâng cấp rẻ nhất và mở ô ngay khi đủ kim cương. Người thật chậm hơn.</li>
+    <li>Giả định: nhặt và ghép một món mất 2 giây, một trận boss 45 giây, một SRA 35 giây, khi đánh boss tap nhanh gấp rưỡi.</li>
+    <li>Chưa tính: mua IAP, dùng kim cương đổi coin, coin khi vắng mặt, thanh 300 tap, dùng thử cap, tiêu lọ màu.</li>
+    <li>Đây không phải dự báo. Khi có số thật từ tracking thì thay các giả định này.</li>
+  </ul>
+</section>
+</main>
+<div id="tip" role="status" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

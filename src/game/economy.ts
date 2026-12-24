@@ -17,7 +17,8 @@ export const barMax = (s: Eco) => Math.min(50, BARMAX[s.stage - 1] + LOOP_BAR * 
 /** The boss bar: 30 normal bars of taps. */
 export const prepMax = (s: Eco) => 30 * barMax(s);
 export const bossHp = (s: Eco) => Math.round(BOSS_HP[s.stage - 1] * LOOP_HP ** (s.loop || 0));
-export const bossDmg = (s: Eco, equipped: number) => (1 + 0.02 * equipped) * (1 + LOOP_DMG * (s.loop || 0));
+/** Damage of one tap in a fight: +2% per part on the key, +15% per loop, and the Collection's tap bonus. */
+export const bossDmg = (s: Eco, c: Config, equipped: number) => (1 + 0.02 * equipped) * (1 + LOOP_DMG * (s.loop || 0)) * (1 + (tapMul(s) - 1) * c.boss.perkDmg);
 /** Lv 0 and 1 pay one coin per bar, then +0.5 a level. */
 export const incomeBase = (lv: number) => lv <= 1 ? 1 : 1 + 0.5 * (lv - 1);
 export const coinMul = (s: Eco) => (s.x2 ? 2 : 1) * (s.stage >= 2 ? 1.6 : 1);
