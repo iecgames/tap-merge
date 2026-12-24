@@ -47,7 +47,7 @@ function addSettingsLinks() {
 function isPlayScreen(): boolean {
   if (["#dlg", "#iap", "#adov", "#boss"].some((s) => shown(s, "show"))) return false;
   if (["#shop", "#coll", "#merge"].some((s) => shown(s, "open"))) return false;
-  return !!$("#app");
+  return !!$("#app") && !$("#intro"); // #intro: the story intro of a first launch
 }
 
 function startGame() {
@@ -57,6 +57,7 @@ function startGame() {
 }
 
 if (isNative) {
+  $("#hint")?.remove(); // "Cheat mode: hold to tap": the app has no hold cheat (PATCHES)
   const ads = new NativeAds();
   const policy = new AdPolicy(ads);
   window.TMAds = {

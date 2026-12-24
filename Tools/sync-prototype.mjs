@@ -10,16 +10,19 @@
 //   src/proto/game.css     the prototype's stylesheet, unchanged
 //   src/proto/frame.css    the artifact frame's own base style, which the game is drawn on (font 14px, img max-width)
 //   index.html             the prototype's markup inside the app's <head>
-//   public/assets/**       every PNG the game can load (NEWART + fallbacks), and the click sounds (assets/sfx)
+//   public/assets/**       every image the game can load (NEWART + fallbacks, story intro, fx), and the click sounds (assets/sfx)
 //   prototype.json         where and when it came from
 // The game script stays a classic script, as the prototype runs it (its own IIFE keeps its names private).
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const isUrl = (s) => /^https?:\/\//.test(s);
+
+/** The app's own key art (Tools/art/square_keys.py, draw_keys.py): public/art/keys/<id>.png replaces the prototype's picture <id>. */
+export const KEYART = readdirSync(join(ROOT, "public/art/keys")).filter((f) => f.endsWith(".png")).map((f) => f.slice(0, -4)).sort();
 
 /** App patches to the game script: [why, find, replace]. Keep this list short: everything else stays the prototype. */
 export const PATCHES = [
@@ -52,6 +55,27 @@ function fakeAd(msg, done) {
     "Settings shows the store name of the app, not the prototype's working name",
     "<h2>Settings</h2><p>Keycap Merge</p>",
     "<h2>Settings</h2><p>My Tiny Keycap</p><!-- [app] store name -->",
+  ],
+  [
+    "story intro: the button is seen at the keycaps' angle, and its red cap drops alone into a masked base (src/platform.css)",
+    `const n2 = () => {\n    isc.insertAdjacentHTML('beforeend', \`<div class="ibtn"><div class="ilyr"><img class="ib" src="\${A_('bbase')}" alt=""><div class="icap"><img src="\${A_('bcap')}" alt=""></div><img src="\${A_('bfront')}" alt=""></div></div>\`);`,
+    `const n2 = () => { /* [app] button art and mask */\n    isc.insertAdjacentHTML('beforeend', \`<div class="ibtn"><div class="ilyr"><img class="ib" src="art/btn_base.png" alt=""><div class="bmask"><img src="art/btn_cap.png" alt=""></div></div></div>\`);`,
+  ],
+  [
+    "keys seen as a rounded rectangle: the app's own caps, bases and parts (KEYART) before the prototype's, old art",
+    "const F = (src, f) => ({ src: 'assets/' + src + '.png', f: f || '' });",
+    `/* [app] key art */ const KEYART = new Set(${JSON.stringify(KEYART)}), keyArt = id => KEYART.has(id) ? 'art/keys/' + id + '.png' : '';
+const F = (src, f) => ({ src: keyArt(src) || 'assets/' + src + '.png', f: f || '' });`,
+  ],
+  [
+    "the same, new art",
+    "if (hasNew(id)) c.push({ src: 'assets/new/' + id + '.png', f: '' });",
+    "if (hasNew(id)) c.push({ src: keyArt(id) || 'assets/new/' + id + '.png', f: '' }); /* [app] key art */",
+  ],
+  [
+    "the same, story intro",
+    "const A_ = n => 'assets/' + n + '.png', tms = []",
+    "const A_ = n => /* [app] key art */ keyArt(n) || 'assets/' + n + '.png', tms = []",
   ],
 ];
 
@@ -96,12 +120,22 @@ export function assetList(js) {
   if (!art) throw new Error("NEWART set not found in the game script");
   const blocked = js.match(/const BLOCKED = id => \/(.+?)\/\.test\(id\)/);
   const skip = blocked ? new RegExp(blocked[1]) : null;
-  const fresh = JSON.parse(art[1]).filter((id) => !(skip && skip.test(id)));
-  const old = [...new Set([...js.matchAll(/\bF\('([a-z0-9_]+)'/g)].map((m) => m[1]))];
+  // Listed art nothing else in the script names (cap_music, which the artifact does not even hold) is never drawn.
+  const rest = js.replace(art[0], ""), used = (id) => id.replace(/_t\d$/, "").split("_").every((s) => rest.includes(s));
+  const fresh = JSON.parse(art[1]).filter((id) => !(skip && skip.test(id)) && used(id));
+  // Every way the script builds an assets/ path; a new one stops the sync, else its files would be missing in the app.
+  const odd = [...js.matchAll(/["'`](assets\/.{0,24})/g)].map((m) => m[1]).filter((s) =>
+    !/^assets\/(new\/' \+ id|' \+ (src|n) \+ '\.png'|fx\/' \+ n \+ '\.png'|sfx\/' \+ k|[\w\/]+\.(png|jpg)\b)/.test(s));
+  if (odd.length) throw new Error(`the game builds asset paths the sync does not know: ${odd.join(" | ")}. Update assetList.`);
+  const names = (re) => [...js.matchAll(re)].flatMap((m) => m[1].match(/[a-z0-9_]+/g));
+  const old = [...names(/\bF\('([a-z0-9_]+)'/g), // fallback art
+    ...names(/\bA_\('([a-z0-9_]+)'\)/g), ...names(/\[((?:'[a-z0-9_]+',?\s*)+)\]\.map\(n => `[^`]*A_\(n\)/g)]; // story intro
+  const fx = names(/'(fx_[a-z0-9_]+)'/g), whole = [...js.matchAll(/["'](assets\/[\w\/]+\.(?:png|jpg))\b/g)].map((m) => m[1]);
   const snd = js.match(/\[((?:'[a-z]+',?\s*)+)\]\.forEach\(k => \['down', 'up'\]/);
   const sounds = snd ? [...snd[1].matchAll(/'([a-z]+)'/g)].map((m) => m[1]) : [];
   return {
-    png: [...fresh.map((id) => `assets/new/${id}.png`), ...old.map((id) => `assets/${id}.png`)],
+    img: [...new Set([...fresh.map((id) => `assets/new/${id}.png`), ...old.map((id) => `assets/${id}.png`),
+      ...fx.map((n) => `assets/fx/${n}.png`), ...whole])],
     sfx: sounds.flatMap((k) => [`assets/sfx/${k}_down.mp3`, `assets/sfx/${k}_up.mp3`]),
   };
 }
@@ -156,7 +190,7 @@ async function main() {
   const list = assetList(js);
 
   // fetch every asset first: nothing is written when one is missing
-  const files = [...list.png, ...list.sfx], got = new Map(), missing = [];
+  const files = [...list.img, ...list.sfx], got = new Map(), missing = [];
   let next = 0;
   await Promise.all(Array.from({ length: 6 }, async () => {
     while (next < files.length) {

@@ -26,8 +26,9 @@ npm test && npm run sync
 ```
 
 The frame URL is the artifact page itself (open the artifact in its own tab). The sync downloads the page and every
-asset the game lists, applies the app patches (`PATCHES` in the script; it stops if one no longer applies) and writes
-nothing unless everything was found. Check `git diff --stat`, then build.
+asset the game lists, applies the app patches (`PATCHES` in the script) and writes nothing unless everything was
+found. It stops when a patch no longer applies, or when the game builds an `assets/` path in a way `assetList` does
+not know: teach it the new one, else those files would be missing in the app. Check `git diff --stat`, then build.
 
 ## Run
 
@@ -70,7 +71,17 @@ AAB/APK to GCS and posts the build card to Discord.
 - Ads: every ad in the prototype goes through `fakeAd()`. In the Android app a patch sends it to a real AppLovin MAX
   rewarded ad; with none loaded the player sees "No ad right now" (a lost boss fight gets its "You lose" dialog back).
 - No tests in the app: patches take out Settings > Internal tests (cheats, 3-second ads; in the browser build too) and,
-  in the app, the hold-to-auto-click cheat.
+  in the app, the hold-to-auto-click cheat (on by default in the prototype) with its "Cheat mode: hold to tap" label.
+- Story intro (`#intro`): plays once per device, for existing saves too (`introSeen` in the save).
+- The intro's button is the app's own: a patch swaps in `public/art/btn_base.png` and `btn_cap.png` (keycap angle), and
+  `.bmask` in `src/platform.css` hides the cap's foot behind the base. Art sources: `Tools/art/*.svg`, exported at
+  640x640; when the base's opening moves, change the numbers in `.bmask` too.
+- The keys are the app's own art, seen as a rounded rectangle (the prototype draws them as a trapezoid): `public/art/keys/<id>.png`
+  replaces the prototype's picture `<id>` (patches `KEYART`). Caps and base parts: `python Tools/art/square_keys.py` straightens
+  the prototype's; plain (yellow) cap, finished bases, Keys icon: `python Tools/art/draw_keys.py` draws them (sources in `Tools/art/keys/`). After a sync that
+  brings or changes a cap or base, run the first one, then sync again; an id without a file there shows the prototype's art.
+- WebViews before Chrome 123 paint `-webkit-text-stroke` over the letters: `src/platform.css` outlines the big texts with
+  shadows instead. A new outlined text in the prototype needs adding there.
 - `src/proto/frame.css` is the artifact frame's own base style (body font 14px, `img{max-width:100%}`), which the game
   is drawn on in claude.ai; the app loads it under the game's stylesheet and fixes the light theme (`data-theme`), as
   the artifact shows in Claude's light theme. Checked: the web build and the artifact page give the same pixels.

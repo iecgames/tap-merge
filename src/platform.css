@@ -25,3 +25,44 @@ body { box-sizing: border-box; padding: var(--safe-top) 0 calc(var(--safe-bottom
 img { -webkit-user-drag: none; }
 /* Phones wider than the prototype's 430 px column (small display size, foldables, tablets): the game fills the width */
 #app { width: 100vw; }
+#intro .iw { width: 100vw; }
+/* story intro: its sound button stays below the status bar */
+#intro .iskip { top: max(2.5cqw, var(--safe-top)); }
+/* story intro, the button (PATCHES; public/art, drawn in Tools/art): the base stays whole and the red cap drops alone.
+   .bmask is the base's opening, open upwards: it cuts the cap's foot along the front edge. Its numbers are the art's. */
+#intro .bmask {
+  inset: auto; left: 15.47%; bottom: 22.28%; width: 69.06%; height: 120vh; overflow: hidden;
+  border-radius: 0 0 50% 50% / 0 0 calc(var(--bw) * .2762) calc(var(--bw) * .2762);
+}
+#intro .bmask img {
+  position: absolute; left: calc(var(--bw) * -.1547); bottom: calc(var(--bw) * -.2228);
+  width: var(--bw); height: var(--bw); max-width: none;
+  animation: adrop .95s 1.1s backwards; transition: transform .18s cubic-bezier(.34, 1.8, .6, 1);
+}
+#intro .ibtn.dn .bmask img { transform: translateY(8%); transition: transform .06s ease-out; }
+/* Outlined text: a WebView older than Chrome 123 ignores paint-order here and draws the stroke over the letters, so the
+   outline is made of shadows. --ow = its width, --drop = the drop below it. */
+#intro .icnt { --ow: .6cqw; --drop: 1cqw; }
+.srow .big b { --ow: 2px; --drop: 0px; }
+/* numbers on coloured buttons and bars: the prototype gives them only a 1px shadow below, too faint on a phone */
+.buy, .pill.blue, #goaltxt, #bhptxt, #intro .ibt { --ow: 1.5px; --drop: 1px; }
+#intro .icnt, .srow .big b, .buy, .pill.blue, #goaltxt, #bhptxt, #intro .ibt {
+  -webkit-text-stroke: 0;
+  text-shadow:
+    var(--ow) 0 var(--navy), calc(var(--ow) * -1) 0 var(--navy), 0 var(--ow) var(--navy), 0 calc(var(--ow) * -1) var(--navy),
+    calc(var(--ow) * .87) calc(var(--ow) * .5) var(--navy), calc(var(--ow) * .5) calc(var(--ow) * .87) var(--navy),
+    calc(var(--ow) * -.87) calc(var(--ow) * .5) var(--navy), calc(var(--ow) * -.5) calc(var(--ow) * .87) var(--navy),
+    calc(var(--ow) * .87) calc(var(--ow) * -.5) var(--navy), calc(var(--ow) * .5) calc(var(--ow) * -.87) var(--navy),
+    calc(var(--ow) * -.87) calc(var(--ow) * -.5) var(--navy), calc(var(--ow) * -.5) calc(var(--ow) * -.87) var(--navy),
+    var(--ow) var(--drop) var(--navy), calc(var(--ow) * -1) var(--drop) var(--navy), 0 calc(var(--ow) + var(--drop)) var(--navy),
+    calc(var(--ow) * .7) calc(var(--ow) * .7 + var(--drop)) var(--navy), calc(var(--ow) * -.7) calc(var(--ow) * .7 + var(--drop)) var(--navy);
+}
+/* The key: the app's own art (public/art/keys, Tools/art): the base is wider than the cap and drawn to fit it, so nothing is
+   scaled or clipped here. Class "cb" is on both the wrapper and its img: the 2-key rules must reset the img.
+   .chm hangs from the base's lower-right corner: move it when the base's art changes. */
+.core.c1 { --bs: 1; }
+.core.c2 .cb { left: -2.55%; top: 12.55%; width: 105.3%; height: 74.9%; clip-path: none; }
+.core.c2 .cb img { left: 0; top: 0; width: 100%; height: 100%; }
+.core img.neutral { filter: none; }
+.chm { left: 60.8%; top: 81.5%; }
+.chm.c2 { left: 85.9%; }
