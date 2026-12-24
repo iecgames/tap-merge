@@ -4,6 +4,7 @@
 import { App } from "@capacitor/app";
 import { AdPolicy } from "./platform/ads.ts";
 import { keepRemote } from "./game/config.ts";
+import { PlayStore } from "./platform/store.ts";
 import { Native, NativeAds, isNative, onNative, pageReady, type EventParams } from "./platform/native.ts";
 import "./game/frame.css";
 import "./game/game.css";
@@ -13,6 +14,8 @@ declare global {
   interface Window {
     /** Read by the game's fakeAd(): present only in the Android app. */
     TMAds?: { ready(): boolean; show(placement: string): Promise<boolean> };
+    /** Google Play purchases (src/game/iap.ts); without it the game sells through a demo sheet. */
+    TMStore?: PlayStore;
     /** Where the game's own events go (src/game/track.ts). */
     TMLog?: (name: string, params: EventParams) => void;
   }
@@ -56,6 +59,7 @@ if (isNative) {
   $("#hint")?.remove(); // "Cheat mode: hold to tap": the app has no hold cheat
   const ads = new NativeAds();
   const policy = new AdPolicy(ads);
+  const store = window.TMStore = new PlayStore();
   window.TMAds = {
     // Called by the game's fakeAd right before it would show a rewarded ad.
     ready: () => { const r = ads.ready(); if (!r) policy.rewardNotReady(); return r; },
@@ -79,10 +83,10 @@ if (isNative) {
   const BANNER_ON = false;
   if (BANNER_ON) policy.startBanner(isPlayScreen);
   setTimeout(() => policy.appOpen(), 3000);
-  // A full-screen ad hides the page: those visibility changes are not the player leaving, so the game's
+  // A full-screen ad or Google's purchase sheet hides the page: those visibility changes are not the player leaving, so the game's
   // welcome-back (offline reward after 60 s away) must not see them. Registered before the game's own listener.
   document.addEventListener("visibilitychange", (e) => {
-    if (ads.showing || performance.now() - ads.endedAt < 1500) e.stopImmediatePropagation();
+    if (ads.showing || store.showing || performance.now() - Math.max(ads.endedAt, store.endedAt) < 1500) e.stopImmediatePropagation();
   }, true);
   void pageReady.then(() => App.addListener("backButton", () => { if (!back()) void App.minimizeApp(); }));
 }

@@ -19,6 +19,12 @@ export const DEFAULTS = {
   trial: { minutes: 2, fromTaps: 150, everyMin: 6 },
   /** Boss fights: how much of the Collection's tap bonus counts as damage (0 = none, 1 = all). */
   boss: { perkDmg: 0 },
+  /** What the packs of the shop give (src/game/iap.ts has the product ids; prices are set in Play Console). Diamonds of the
+   *  three packs and the starter pack; the starter pack shows after starterWins boss wins; board_slots opens slotRows rows;
+   *  a chest holds [tier 3, tier 4] pieces, the big one a paint jar too. The piggy bank fills with ads watched, bosses
+   *  beaten and bars filled, and can be opened from piggyMin diamonds. */
+  iap: { gems: [20, 120, 280], starterGems: 50, starterWins: 1, slotRows: 3, chestSmall: [6, 0], chestBig: [5, 5],
+    piggyMin: 40, piggyMax: 120, piggyPerSra: 2, piggyPerBoss: 15, piggyPerBars: 40 },
   gems: { bossWin: 10, freeAd: 1, freeEveryHours: 4 },
 };
 export type Config = typeof DEFAULTS;

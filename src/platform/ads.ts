@@ -19,6 +19,7 @@
 //
 // Events (Firebase + Facebook): show_full_ad, sfa_position, show_reward_ad, sra_position, reward_N (5 ... 95),
 // ad_not_ready; the plugin adds the ad revenue events (rev_*_ad, rev_all_ad, ad_impression) and Adjust revenue.
+import { ownsPack } from "../game/iap.ts";
 import { Native, onNative, type EventParams, type NativeAds } from "./native.ts";
 import { SFA_DEFAULTS, openInter, parseSfa, winInter, type SfaParams, type SfaState } from "./sfa.ts";
 
@@ -89,6 +90,7 @@ export class AdPolicy {
   }
 
   private async showInter(position: string): Promise<void> {
+    if (ownsPack("noads")) return; // bought: no interstitials, rewarded ads stay
     if (!this.ads.interReady()) {
       logEvent("ad_not_ready", { ad_format: "interstitial", placement: position, reason: "not_loaded", ad_platform: "AppLovin" });
       return;

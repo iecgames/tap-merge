@@ -196,6 +196,7 @@ button{font-family:inherit;color:inherit}
 #dcard h2{margin:0 0 6px;font-size:25px}
 #dcard p{margin:6px 0;font-size:15px}
 #dcard .dbtns{display:flex;gap:10px;margin-top:14px}
+#dcard .dbtns.wrap{flex-wrap:wrap}#dcard .dbtns.wrap .buy{width:auto;flex:1 1 40%}#dcard .dbtns.wrap .buy.wide{flex:1 0 100%}#dcard .dbtns .buy.gold{background:linear-gradient(#ffd95a,#ffab1f);box-shadow:0 4px 0 #b8720c}
 #dcard .dbtns .buy{height:44px;font-size:17px;margin-top:0}
 #dcard .dbtns .buy .art{width:24px;height:24px}
 #dcard{position:relative}
@@ -270,6 +271,13 @@ button{font-family:inherit;color:inherit}
 .spack .gems{height:40px;display:flex;align-items:center;justify-content:center}
 .spack .gems .art{width:34px;height:34px}
 .sbox .buy,.spack .buy{height:36px;font-size:16px}
+.sbox.srow{padding:10px 12px}.sbox.srow .buy,.sbox .got{width:88px;flex:none;margin:0}.sbox.srow .sdesc{text-align:left;line-height:1.15}.sbox.srow .sdesc small{margin:3px 0 0}
+.spack{display:flex;flex-direction:column;align-items:center}.spack .gems{height:66px}.spack .gems .art{width:66px;height:66px}.spack .buy{margin-top:auto}.spack b{font-size:17px;line-height:1.1}.spack small{font-size:12px;font-weight:700;opacity:.7;margin:2px 0 6px}
+.got{display:inline-block;text-align:center;font-weight:700;font-size:15px;color:#1f7a2e}
+.sbox.starter{background:linear-gradient(#fff3b8,#ffc64a);text-align:center}
+.kit{display:flex;justify-content:center;gap:10px;margin:4px 0 8px}.kit span{flex:1;max-width:104px;text-align:center}.kit .art{width:64px;height:64px;display:block;margin:0 auto}.kit b{font-size:14px;line-height:1.1}
+.pbar{position:relative;display:block;height:20px;border:2px solid var(--navy);border-radius:10px;background:#fff;overflow:hidden;margin:3px 0}.pbar i{display:block;height:100%;background:linear-gradient(#ff9dbd,#e56f98)}.pbar em{position:absolute;inset:0;font-style:normal;font-size:12px;line-height:16px;text-align:center}.pbar .art{width:13px;height:13px}
+.snone,.srestore{align-self:center;font-family:inherit;font-weight:700;font-size:14px;color:var(--navy);opacity:.75;background:none;border:0;text-decoration:underline;padding:8px 16px}.snone{text-decoration:none}
 /* boss */
 #boss{position:absolute;inset:0;z-index:40;display:none;flex-direction:column;background:radial-gradient(120% 70% at 50% 30%,#5b3b9c 0,#2b1a5c 55%,#150c33 100%);color:#fff}
 #boss.show{display:flex}

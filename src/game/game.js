@@ -4,13 +4,14 @@ import { CFG } from './config.ts';
 import * as D from './drops.ts';
 import * as E from './economy.ts';
 import { FX, TapFx, boomParts, tapParts } from './fx.ts';
+import { Iap, PACKS, keyOf } from './iap.ts';
 import { ITEMS, LEVELS, artAt, coreOf, fitTier, nameAt, poolOf } from './items.ts';
 import { PAINT, painted } from './paint.ts';
 import { Tracker } from './track.ts';
 
 (() => {
 /* ===== art: new PNGs (assets/new/<id>.png) -> old assets -> inline SVG ===== */
-const NEWART = new Set(/*NEWART*/["cap_kitty_l6","cap_kitty_l7","jar_blue","jar_green","jar_orange","jar_purple","jar_red","jar_yellow","base1_mint","base1_mint_t1","base1_mint_t2","base1_mint_t3","base1_mint_t4","base1_pink","base1_pink_t1","base1_pink_t2","base1_pink_t3","base1_pink_t4","base1_wood","base1_wood_t1","base1_wood_t2","base1_wood_t3","base1_wood_t4","base2_mint","base2_mint_t1","base2_mint_t2","base2_mint_t3","base2_mint_t4","base2_pink","base2_pink_t1","base2_pink_t2","base2_pink_t3","base2_pink_t4","base_t1","base_t2","base_t3","base_t4","boss_banana","boss_melon","cap_cloud","cap_cloud_t1","cap_cloud_t2","cap_cloud_t3","cap_cloud_t4","cap_flame","cap_flame_t1","cap_flame_t2","cap_flame_t3","cap_flame_t4","cap_frog","cap_frog_t1","cap_frog_t2","cap_frog_t3","cap_frog_t4","cap_ghost","cap_ghost_t1","cap_ghost_t2","cap_ghost_t3","cap_ghost_t4","cap_kitty","cap_kitty_t1","cap_kitty_t2","cap_kitty_t3","cap_kitty_t4","cap_melon","cap_music","cap_ninja_kitty","cap_puppy","cap_puppy_t1","cap_puppy_t2","cap_puppy_t3","cap_puppy_t4","cap_t1","cap_t2","cap_t3","cap_t4","charm_t1","charm_t2","charm_t3","charm_t4","core2_white","icon_book","icon_keys","icon_pile","kbase_nohook","kd_bow_t1","kd_bow_t2","kd_bow_t3","kd_bow_t4","kd_cherry_t1","kd_cherry_t2","kd_cherry_t3","kd_cherry_t4","kd_crown_t1","kd_crown_t2","kd_crown_t3","kd_crown_t4","kd_star_t1","kd_star_t2","kd_star_t3","kd_star_t4","led_aura","led_aura_t1","led_aura_t2","led_aura_t3","led_aura_t4","led_t1","led_t2","led_t3","led_t4","sw_blue","sw_blue_t1","sw_blue_t2","sw_blue_t3","sw_blue_t4","sw_brown","sw_brown_t1","sw_brown_t2","sw_brown_t3","sw_brown_t4","sw_red","sw_red_t1","sw_red_t2","sw_red_t3","sw_red_t4","sw_t1","sw_t2","sw_t3","sw_t4"]/*ENDNEW*/);
+const NEWART = new Set(/*NEWART*/["shop_gems1","shop_gems2","shop_gems3","shop_noads","shop_fx","shop_piggy","shop_chest1","shop_chest2","shop_slots","cap_kitty_l6","cap_kitty_l7","jar_blue","jar_green","jar_orange","jar_purple","jar_red","jar_yellow","base1_mint","base1_mint_t1","base1_mint_t2","base1_mint_t3","base1_mint_t4","base1_pink","base1_pink_t1","base1_pink_t2","base1_pink_t3","base1_pink_t4","base1_wood","base1_wood_t1","base1_wood_t2","base1_wood_t3","base1_wood_t4","base2_mint","base2_mint_t1","base2_mint_t2","base2_mint_t3","base2_mint_t4","base2_pink","base2_pink_t1","base2_pink_t2","base2_pink_t3","base2_pink_t4","base_t1","base_t2","base_t3","base_t4","boss_banana","boss_melon","cap_cloud","cap_cloud_t1","cap_cloud_t2","cap_cloud_t3","cap_cloud_t4","cap_flame","cap_flame_t1","cap_flame_t2","cap_flame_t3","cap_flame_t4","cap_frog","cap_frog_t1","cap_frog_t2","cap_frog_t3","cap_frog_t4","cap_ghost","cap_ghost_t1","cap_ghost_t2","cap_ghost_t3","cap_ghost_t4","cap_kitty","cap_kitty_t1","cap_kitty_t2","cap_kitty_t3","cap_kitty_t4","cap_melon","cap_music","cap_ninja_kitty","cap_puppy","cap_puppy_t1","cap_puppy_t2","cap_puppy_t3","cap_puppy_t4","cap_t1","cap_t2","cap_t3","cap_t4","charm_t1","charm_t2","charm_t3","charm_t4","core2_white","icon_book","icon_keys","icon_pile","kbase_nohook","kd_bow_t1","kd_bow_t2","kd_bow_t3","kd_bow_t4","kd_cherry_t1","kd_cherry_t2","kd_cherry_t3","kd_cherry_t4","kd_crown_t1","kd_crown_t2","kd_crown_t3","kd_crown_t4","kd_star_t1","kd_star_t2","kd_star_t3","kd_star_t4","led_aura","led_aura_t1","led_aura_t2","led_aura_t3","led_aura_t4","led_t1","led_t2","led_t3","led_t4","sw_blue","sw_blue_t1","sw_blue_t2","sw_blue_t3","sw_blue_t4","sw_brown","sw_brown_t1","sw_brown_t2","sw_brown_t3","sw_brown_t4","sw_red","sw_red_t1","sw_red_t2","sw_red_t3","sw_red_t4","sw_t1","sw_t2","sw_t3","sw_t4"]/*ENDNEW*/);
 const NAVY = '#1d2a5b';
 const uri = s => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' + s + '</svg>');
 const OL = `stroke="${NAVY}" stroke-width="6" stroke-linejoin="round"`;
@@ -80,7 +81,7 @@ const DROP_P = E.DROP_P;
 /* ===== state ===== */
 const defState = () => ({ coins: 0, gems: 0, stage: 1, income: 0, items: 0, auto: 0, bar: 0, fills: 0, board: Array(CELLS).fill(null), queue: [],
   coll: { cap: [], base: [], sw: [], charm: [], led: [] }, stars: {}, done: [], reached: {}, eq: { cap: [null, null], base: 'white', sw: null, charm: null, led: null },
-  loot: [], phase: 0, slots: 1, active: ['led_aura'], slot3At: null, unl: { items: false, auto: false }, seenItem: false, firstAt: 0, firstDrop: false, firstGift: false, giftOpened: false, giftMiss: 0, rows: 0, jars: {}, paint: {}, paints: {}, rage: 0, trial: null, tryNext: 0, ftueDone: false, stageStart: 0, loop: 0, gateNeed: 2, prepOn: false, prepTaps: 0, newItems: 0, taps: 0, bossWins: 0,
+  loot: [], phase: 0, slots: 1, active: ['led_aura'], slot3At: null, unl: { items: false, auto: false }, seenItem: false, firstAt: 0, firstDrop: false, firstGift: false, giftOpened: false, giftMiss: 0, rows: 0, jars: {}, paint: {}, paints: {}, rage: 0, trial: null, tryNext: 0, piggy: 0, starterSeen: false, ftueDone: false, stageStart: 0, loop: 0, gateNeed: 2, prepOn: false, prepTaps: 0, newItems: 0, taps: 0, bossWins: 0,
   devil: false, reveal: 0, asm: 0, rv1f: 0, x2: false, fdN: 0, fdDay: '', fdNext: 0, seenAt: Date.now(), snd: true, ad3: false, hold: true });
 let S = defState();
 let dirty = false, dlgQ = [], dlgOpen = false, adOpen = false, B = null, megaEnd = 0, nextAd = Infinity, sel = null, drag = null, popCell = -1, spawnCells = new Set();
@@ -145,7 +146,7 @@ function dlg(html, btns, opt) {
 function nextDlg() {
   const d = dlgQ.shift(); if (!d) { dlgOpen = false; $('#dlg').classList.remove('show'); return; }
   dlgOpen = true; const c = $('#dcard'); c.style.animation = 'none'; void c.offsetWidth; if (!d.opt.still) c.style.animation = '';
-  c.innerHTML = (d.opt.close ? '<button class="dclose" aria-label="Close">&#10005;</button>' : '') + d.html + `<div class="dbtns">${d.btns.map((b, i) => `<button class="buy ${b.cls || ''}" data-b="${i}">${b.t}</button>`).join('')}</div>`;
+  c.innerHTML = (d.opt.close ? '<button class="dclose" aria-label="Close">&#10005;</button>' : '') + d.html + `<div class="dbtns${d.btns.some(b => /wide/.test(b.cls)) ? ' wrap' : ''}">${d.btns.map((b, i) => `<button class="buy ${b.cls || ''}" data-b="${i}">${b.t}</button>`).join('')}</div>`;
   $('#dlg').classList.add('show');
   const end = cb => { $('#dlg').classList.remove('show'); dlgOpen = false; if (cb) cb(); if (!dlgOpen) nextDlg(); };
   $$('#dcard [data-b]').forEach(b => { b.onclick = () => end(d.btns[+b.dataset.b].cb); }); if (d.opt.close) $('#dcard .dclose').onclick = () => end(d.opt.close);
@@ -157,17 +158,17 @@ function nativeAd(place, done) {
   const again = () => { if (B && B.phase === 'lost') loseDlg(); };
   if (!window.TMAds.ready()) { dlg(`<h2>No ad right now</h2><div class="bigart">${A('ad')}</div><p>Try again in a moment.</p>`, [{ t: 'OK', cls: 'gray', cb: again }]); return; }
   adOpen = true;
-  window.TMAds.show(place).then(ok => { adOpen = false; if (ok) { track.sra(); if (done) done(); } else again(); });
+  window.TMAds.show(place).then(ok => { adOpen = false; if (ok) { track.sra(); feedPiggy(CFG.iap.piggyPerSra); if (done) done(); } else again(); });
 }
 function fakeAd(place, msg, done) { /* place: the ad placement in reports */
   if (window.TMAds) { if (!adOpen) nativeAd(place, done); return; }
   if (adOpen) return; adOpen = true; const o = $('#adov'); let n = S.ad3 ? 3 : 5;
   $('#admsg').textContent = msg; o.classList.remove('done'); o.classList.add('show'); $('#adcount').textContent = n + 's';
   const iv = setInterval(() => { n--; if (n <= 0) { clearInterval(iv); $('#adcount').textContent = 'Reward ready'; o.classList.add('done'); } else $('#adcount').textContent = n + 's'; }, 1000);
-  $('#adx').onclick = () => { o.classList.remove('show'); adOpen = false; track.sra(); done && done(); };
+  $('#adx').onclick = () => { o.classList.remove('show'); adOpen = false; track.sra(); feedPiggy(CFG.iap.piggyPerSra); done && done(); };
 }
 /* One popup for everything an ad or diamonds can pay: o.html, o.ad (ad placement; none = no ad button), o.adT (its text),
-   o.gems (price; 0 = no diamond button), o.gemT, o.info (for the report), o.get(how) = hand it over, o.back = after closing without a choice. */
+   o.gems (price; 0 = no diamond button), o.gemT; now and then a third button sells a pack that fits (CFG.offer.moreAfter); o.info (for the report), o.get(how) = hand it over, o.back = after closing without a choice. */
 function offer(place, o) {
   const info = o.info || {}, btns = [];
   const choose = (how, more) => track.offerChoose(place, how, Object.assign({}, info, more));
@@ -175,11 +176,13 @@ function offer(place, o) {
   if (o.gems) btns.push({ t: A('gem') + ' ' + o.gems + (o.gemT ? ' · ' + o.gemT : ''), cls: S.gems >= o.gems ? 'blue' : 'gray', cb: () => {
     if (S.gems < o.gems) { choose('short'); needGems(o.gems); return; }
     choose('gem'); addGems(-o.gems, place); o.get('gem'); renderAll(); save(); } });
-  track.offerShow(place, Object.assign({ gems: o.gems || 0, by_sra: o.ad ? 1 : 0 }, info));
+  const paid = track.duePaid(CFG.offer.moreAfter) ? packFor(place) : null;
+  if (paid) { track.paidShown(); btns.push({ t: packLabel(paid) + ' · ' + iap.price.get(paid), cls: 'gold wide', cb: () => { choose('iap', { id: PACKS[paid].id }); buyPack(paid, place).then(() => { if (o.back) o.back(); }); } }); }
+  track.offerShow(place, Object.assign({ gems: o.gems || 0, by_sra: o.ad ? 1 : 0, paid: paid ? PACKS[paid].id : '' }, info));
   dlg(o.html, btns, { close: () => { choose('close'); if (o.back) o.back(); } });
 }
 function needGems(n) { dlg(`<h2>Not enough diamonds</h2><div class="bigart">${A('gem')}</div><p>You need <b>${n - S.gems}</b> more. Beat a boss for <b>+${CFG.gems.bossWin}</b>, or look in the shop.</p>`, [{ t: 'Shop', cls: 'blue', cb: openShop }], { close: () => {} }); }
-function openShop() { renderShop(); $('#shop').classList.add('open'); }
+function openShop() { renderShop(); $('#shop').classList.add('open'); track.event('iap_show', { place: 'shop' }); if (!iap.price.size) iap.load(); }
 /* Short of coins for an upgrade: an ad (its coins cover what is missing) or diamonds, then the upgrade is bought. */
 function topUp(k) {
   const price = cost(k), t = E.topUp(S, CFG, price, S.coins), [, ic, nm] = UP.find(u => u[0] === k);
@@ -187,10 +190,23 @@ function topUp(k) {
   offer('coins', { html: `<h2>Not enough coins</h2><div class="offic">${A(ic)}<b>${nm} Lv ${S[k] + 1}</b></div><p>Price ${A('coin', 'inl')}<b>${fmt(price)}</b> · you need ${A('coin', 'inl')}<b>${fmt(Math.max(0.01, t.short))}</b> more</p><p class="devnote">${t.bySra ? `An ad gives ${CFG.sra.minutes} minutes of coins` : `Too much for one ad: diamonds give ${A('coin', 'inl')}${fmt(t.gemCoins)}`}</p>`,
     ad: t.bySra ? 'coins' : '', adT: '+' + fmt(t.sraCoins) + ' ' + A('coin'), gems: t.gems, info: { up: k, lv: S[k] + 1, price, short: +t.short.toFixed(2) }, get: how => get(how === 'sra' ? t.sraCoins : t.gemCoins)() });
 }
-function iapSheet(name, price, artId, onBuy) {
+/* The demo store: in the browser, and in a debug build while Play Console does not know the packs. It keeps purchases like Google Play. */
+function iapSheet(name, price, artId, done) {
   $('#iapsheet').innerHTML = `<div style="font-weight:600;font-size:15px">Confirm purchase (DEMO)</div><div class="iaprow"><div class="iapicon">${A(artId)}</div><div><b>${name}</b><br><small style="color:#666">Keycap Merge Test · no real payment</small></div></div><div style="font-size:22px;font-weight:600;margin:14px 0 0">${price}</div><button class="iapbuy" id="iapbuy">Buy (demo)</button><button class="iapcancel" id="iapcancel">Close</button>`;
-  $('#iap').classList.add('show'); $('#iapcancel').onclick = () => $('#iap').classList.remove('show');
-  $('#iapbuy').onclick = () => { $('#iap').classList.remove('show'); onBuy(); };
+  $('#iap').classList.add('show'); $('#iapcancel').onclick = () => { $('#iap').classList.remove('show'); done(false); };
+  $('#iapbuy').onclick = () => { $('#iap').classList.remove('show'); done(true); };
+}
+function demoStore() {
+  let tell = null; const rd = () => { try { return JSON.parse(LS.get('mtk.demo')) || []; } catch (e) { return []; } }, wr = l => LS.set('mtk.demo', JSON.stringify(l));
+  return {
+    products: async ids => ({ ok: true, products: ids.map(id => ({ id, price: '$' + PACKS[keyOf(id)].usd })) }),
+    buy: id => new Promise(done => { const k = keyOf(id); iapSheet(PACKS[k].name, '$' + PACKS[k].usd, PACK_ART[k], ok => {
+      if (!ok) { done({ status: 'cancel' }); return; } if (rd().some(p => p.ids[0] === id)) { done({ status: 'owned' }); return; }
+      const p = { token: 'demo' + Date.now() + Math.random(), ids: [id], qty: 1, state: 'bought', acked: false }; wr(rd().concat(p)); tell(p); done({ status: 'ok' }); }); }),
+    owned: async () => ({ ok: true, purchases: rd() }),
+    finish: async (token, consume) => { wr(consume ? rd().filter(p => p.token !== token) : rd().map(p => p.token === token ? Object.assign(p, { acked: true }) : p)); return { ok: true }; },
+    onPurchase: f => { tell = f; }
+  };
 }
 
 /* ===== core rendering ===== */
@@ -248,7 +264,9 @@ function pressFx(st, key) { /* one tap = one key: the one named by key (nearest 
 let fx = null;
 const panelOpen = () => ['#merge', '#coll', '#shop'].some(q => $(q).classList.contains('open'));
 function keySpot(st, k) { const el = st.querySelector('.ck.k' + k) || st, a = $('#app').getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - a.left + r.width / 2, y: r.top - a.top + r.height * .45, r: r.width * .297 }; } /* a cap's painted width is 228 of its 384 px */
-function tapFx(st, k) { const o = capOn(k); if (!o || !fx || panelOpen()) return; const p = keySpot(st, k); fx.add(tapParts(o.id, o.lv, p.x, p.y, p.r, Math.min(1, Math.max(0, (tapTimes.length - 3) / 7)), Math.random)); }
+/* The effect pack: every key plays its effect at the top level, a key without a cap gets one too. */
+const fxOf = k => { const o = capOn(k), all = iap.has('fx'); return o ? { id: o.id, lv: all ? 7 : o.lv } : all ? { id: 'plain', lv: 7 } : null; };
+function tapFx(st, k) { const o = fxOf(k); if (!o || !fx || panelOpen()) return; const p = keySpot(st, k); fx.add(tapParts(o.id, o.lv, p.x, p.y, p.r, Math.min(1, Math.max(0, (tapTimes.length - 3) / 7)), Math.random)); }
 function renderRage() { $('#ragefill').style.width = Math.min(100, S.rage / CFG.rage.taps * 100) + '%'; }
 function rageTap() { if (S.reveal < 2) return; S.rage = (S.rage || 0) + 1; if (S.rage >= CFG.rage.taps) boom(); renderRage(); }
 function boom() {
@@ -318,7 +336,7 @@ function tap(manual) {
   renderGoal();
 }
 function fill() {
-  S.fills++; track.bar(); if (S.reveal < 2) { if (S.income >= 1) { S.reveal = 2; revT = performance.now(); } applyReveal(); } const r = barReward(); payout(r, center($('#stage'))); renderCoins(); 
+  S.fills++; track.bar(); feedPiggy(1 / CFG.iap.piggyPerBars); if (S.reveal < 2) { if (S.income >= 1) { S.reveal = 2; revT = performance.now(); } applyReveal(); } const r = barReward(); payout(r, center($('#stage'))); renderCoins(); 
   const g = $('#goal'); g.classList.remove('flash'); void g.offsetWidth; g.classList.add('flash');
   if (S.items >= 1 && !S.firstAt) S.firstAt = S.fills + 2 + Math.floor(Math.random() * 3); /* rigged first drop 3-5 bars after Keys Lv1 */
   if (!S.firstDrop && S.firstAt && S.fills >= S.firstAt) { S.firstDrop = true; dropItem('led_aura', 1); }
@@ -566,12 +584,73 @@ function closeColl() { $('#coll').classList.remove('open'); }
 /* ===== shop ===== */
 const FD_CD = CFG.gems.freeEveryHours * 3600 * 1000; /* free diamond: timestamp of the next one saved in S.fdNext */
 const fmtCd = ms => { const t = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = t % 60; return h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); };
+/* ----- packs: what each one gives; ids and one-time handling are in iap.ts, numbers in config.ts (iap) ----- */
+const PACK_ART = { starter: 'cap_flame', noads: 'shop_noads', x2: 'coin', fx: 'shop_fx', gems1: 'shop_gems1', gems2: 'shop_gems2', gems3: 'shop_gems3', chest1: 'shop_chest1', chest2: 'shop_chest2', slots: 'shop_slots', piggy: 'shop_piggy' };
+const PACK_TXT = { noads: 'No more ads between stages. Ads you choose to watch stay.', x2: 'All coins x2, forever', fx: 'Every key plays its strongest tap effect, even a plain one' };
+const starterCap = () => ['cap_flame', 'cap_ghost', 'cap_cloud', 'cap_frog', 'cap_puppy'].find(c => !owned(c));
+const piggyGems = () => Math.floor(S.piggy || 0);
+function feedPiggy(n) { S.piggy = Math.min(CFG.iap.piggyMax, (S.piggy || 0) + n); dirty = true; }
+const canBuy = k => iap.can(k) && (k !== 'slots' || openCells() < CELLS) && (k !== 'piggy' || piggyGems() >= CFG.iap.piggyMin) && (k !== 'starter' || S.bossWins >= CFG.iap.starterWins);
+const packLabel = k => k === 'slots' ? `+${Math.min(CELLS - openCells(), CFG.iap.slotRows * COLS)} cells` : k === 'gems1' ? CFG.iap.gems[0] + ' diamonds' : PACKS[k].name;
+/* The pack a popup sells next to its ad and diamond buttons. */
+const packFor = place => ({ coins: ['x2'], board: ['slots'], jar: ['fx'], trial: ['starter', 'fx'] }[place] || []).concat('gems1').find(canBuy) || null;
+/* A paid pack goes into the game (called by iap.ts, once per purchase). */
+function grant(k, qty, restored) {
+  const c = CFG.iap, got = [], gems = n => { addGems(n, 'iap'); got.push(`${A('gem')} +${n} diamonds`); };
+  for (let i = 0; i < qty; i++) {
+    if (k.startsWith('gems')) gems(c.gems[+k[4] - 1]);
+    else if (k === 'piggy') { gems(Math.max(c.piggyMin, piggyGems())); S.piggy = 0; }
+    else if (k === 'slots') { const from = openCells(); S.rows = Math.min((CELLS - CFG.board.open) / COLS, S.rows + c.slotRows); const n = openCells() - from; if (n) { got.push(`${A('shop_slots')} +${n} cells on the merge board`); track.event('board_unlock', { row: S.rows, price: 0, cells: openCells() }); } else gems(c.gems[0] * 2); }
+    else if (k.startsWith('chest')) { const p = D.chest(S, CFG, k === 'chest1' ? c.chestSmall : c.chestBig, Math.random); if (p.length) { S.queue.push(...p); got.push(`${A(PACK_ART[k])} ${p.length} pieces for the merge board`); } else gems(c.gems[0]); }
+    else if (k === 'starter') { gems(c.starterGems); const cap = starterCap(); if (cap) { collect(cap); got.push(`${A(ITEMS[cap].art)} ${ITEMS[cap].name}`); } else gems(c.gems[0]); }
+    else got.push(PACK_TXT[k]);
+    if (k === 'starter' || k === 'chest2') { const j = randColor(); addJar(j, 'iap'); got.push(`${A('jar_' + j)} ${PAINT[j].name} paint`); }
+  }
+  if (k === 'x2') S.x2 = true; if (!restored) track.iapDone(PACKS[k].id, PACKS[k].usd);
+  drain(); renderAll(); if ($('#merge').classList.contains('open')) renderMerge(); save();
+  if (!(restored && PACK_TXT[k])) dlg(`<h2>${restored ? 'Welcome back!' : 'Thank you!'}</h2><div class="bigart">${A(PACK_ART[k])}</div>${got.map(t => `<p class="jarline">${t}</p>`).join('')}`, [{ t: 'Great' }], { after: () => burst(center($('#dcard')), 14) });
+}
+const iapHooks = { grant, pending: k => dlg(`<h2>Payment on its way</h2><div class="bigart">${A(PACK_ART[k])}</div><p>You get <b>${PACKS[k].name}</b> as soon as the payment is through.</p>`),
+  changed: () => { S.x2 = iap.has('x2'); if ($('#shop').classList.contains('open')) renderShop(); } };
+const iapBox = { getItem: LS.get, setItem: LS.set };
+let iap = new Iap(window.TMStore || demoStore(), iapHooks, iapBox);
+async function iapStart() {
+  if (!await iap.load() && window.TMStore && window.TMStore.debug) { iap = new Iap(demoStore(), iapHooks, iapBox); await iap.load(); }
+  iapCheck();
+}
+function iapCheck() { if (introOn || !S.ftueDone) setTimeout(iapCheck, 2000); else iap.check(); } /* not during the story: it may open a popup */
+async function buyPack(k, place) {
+  if (!canBuy(k)) return; const id = PACKS[k].id; track.event('iap_start', { id, place });
+  const r = await iap.buy(k); if (r.status !== 'ok') track.event('iap_fail', { id, place, status: r.status, code: r.code || 0 });
+  if (r.status === 'error') { dlg('<h2>Purchase failed</h2><p>It did not go through. Try again in a moment.</p>', [{ t: 'OK', cls: 'gray' }]); iap.check(); }
+}
+const starterHTML = () => { const cap = starterCap(); return `<div class="kit"><span>${A('shop_gems1')}<b>+${CFG.iap.starterGems}</b></span>${cap ? `<span>${A(ITEMS[cap].art)}<b>${ITEMS[cap].name}</b></span>` : ''}<span>${A('jar_blue')}<b>1 paint</b></span></div>`; };
+function starterDlg(place) {
+  track.event('iap_show', { place, id: PACKS.starter.id });
+  dlg(`<h2>Starter pack</h2>${starterHTML()}<p>${starterCap() ? '<b>' + FX[starterCap()] + '</b><br>' : ''}One-time offer</p>`, [{ t: iap.price.get('starter'), cb: () => buyPack('starter', place) }], { close: () => {} });
+}
+const priceBtn = k => PACKS[k].once && iap.has(k) ? '<span class="got">&#10003; Yours</span>' : `<button class="buy${canBuy(k) ? '' : ' off'}" data-buy="${k}">${iap.price.get(k)}</button>`;
+function packsHTML() {
+  const c = CFG.iap; if (!iap.price.size) return '<div class="snone">Packs are not available right now.</div>';
+  const has = k => iap.price.has(k) || iap.has(k), row = (k, badge, extra = '') => has(k) ? `<div class="sbox srow"><span class="big">${A(PACK_ART[k])}${badge ? `<b>${badge}</b>` : ''}</span><div class="sdesc">${PACKS[k].name}<small>${extra || PACK_TXT[k]}</small></div>${priceBtn(k)}</div>` : '';
+  const tile = (k, t, s = '') => has(k) ? `<div class="spack"><div class="gems">${A(PACK_ART[k])}</div><b>${t}</b>${s ? `<small>${s}</small>` : ''}${priceBtn(k)}</div>` : '';
+  const grid = (title, tiles) => tiles ? `<div class="shead">${title}</div><div class="sgrid">${tiles}</div>` : '', n = piggyGems();
+  return (canBuy('starter') ? `<div class="sbox starter"><div class="stag">Starter pack</div>${starterHTML()}${priceBtn('starter')}</div>` : '')
+    + grid('Diamonds', ['gems1', 'gems2', 'gems3'].map((k, i) => tile(k, c.gems[i])).join(''))
+    + row('piggy', '', `<span class="pbar"><i style="width:${n / c.piggyMax * 100}%"></i><em>${A('gem')} ${n} / ${c.piggyMax}</em></span>${n < c.piggyMin ? `Open it from ${c.piggyMin}. Ads and bosses fill it.` : 'Play on and it holds more.'}`)
+    + grid('Merge', tile('chest1', PACKS.chest1.name, c.chestSmall[0] + c.chestSmall[1] + ' pieces') + tile('chest2', PACKS.chest2.name, c.chestBig[0] + c.chestBig[1] + ' pieces + paint') + (openCells() < CELLS ? tile('slots', PACKS.slots.name, `+${Math.min(CELLS - openCells(), c.slotRows * COLS)} cells`) : ''))
+    + '<div class="shead">Forever</div>' + row('x2', 'x2') + row('fx') + row('noads') + '<button class="srestore" data-restore>Restore purchases</button>';
+}
+/* The countdown runs four times a second: only its text changes, a new list would swallow a tap on a button. */
+function shopTick() { const e = $('#shopin [data-cd]'), left = S.fdNext - Date.now(); if (e && left > 0) e.textContent = fmtCd(left); else if (e) renderShop(); }
 function renderShop() {
   const left = S.fdNext - Date.now();
   $('#shopin').innerHTML = !S.seenItem ? '<div class="sbox"><div class="stag">Free +1 ' + A('gem') + '</div><div class="srow"><div class="sdesc">Unlocks with your first item</div></div></div>'
-    : '<div class="sbox"><div class="stag">Free +' + CFG.gems.freeAd + ' ' + A('gem') + '</div><div class="srow"><span class="big">' + A('gem') + '<b>+' + CFG.gems.freeAd + '</b></span><div class="sdesc">Watch an ad<small>Once every ' + CFG.gems.freeEveryHours + ' hours</small>' + (left > 0 ? '<button class="buy off" data-cd>' + fmtCd(left) + '</button>' : '<button class="buy" data-fd>' + A('ad') + ' Free</button>') + '</div></div></div>';
+    : '<div class="sbox"><div class="stag">Free +' + CFG.gems.freeAd + ' ' + A('gem') + '</div><div class="srow"><span class="big">' + A('gem') + '<b>+' + CFG.gems.freeAd + '</b></span><div class="sdesc">Watch an ad<small>Once every ' + CFG.gems.freeEveryHours + ' hours</small>' + (left > 0 ? '<button class="buy off" data-cd>' + fmtCd(left) + '</button>' : '<button class="buy" data-fd>' + A('ad') + ' Free</button>') + '</div></div></div>' + packsHTML();
 }
 function shopClick(e) {
+  const b = e.target.closest('[data-buy]'); if (b) { if (b.classList.contains('off')) showTip(b, `From ${CFG.iap.piggyMin} diamonds`); else buyPack(b.dataset.buy, 'shop'); return; }
+  const r = e.target.closest('[data-restore]'); if (r) { iap.check().then(ok => showTip(r, ok ? 'Your purchases are up to date' : 'No answer from the store')); return; }
   if (e.target.closest('[data-fd]') && S.fdNext - Date.now() <= 0) { $('#shop').classList.remove('open'); fakeAd('free_gem', 'Free diamond in', () => { addGems(CFG.gems.freeAd, 'free_ad'); S.fdNext = Date.now() + FD_CD; renderCoins(); save(); renderShop(); $('#shop').classList.add('open'); bump($('#gempill')); }); }
 }
 
@@ -616,7 +695,7 @@ function bossTap() {
   renderBoss(); if (B.hp <= 0) bossWin();
 }
 function bossWin() {
-  B.phase = 'won'; const cfg = BOSS[B.st], capId = cfg.cap, st = B.st, was = owned(capId), GEMS_WIN = CFG.gems.bossWin; addGems(GEMS_WIN, 'boss'); S.bossWins++;
+  B.phase = 'won'; const cfg = BOSS[B.st], capId = cfg.cap, st = B.st, was = owned(capId), GEMS_WIN = CFG.gems.bossWin; addGems(GEMS_WIN, 'boss'); S.bossWins++; feedPiggy(CFG.iap.piggyPerBoss);
   track.stageEnd({ stage: st, loop: S.loop || 0, income: S.income, keys: S.items, auto: S.auto, items: S.done.length, win: S.bossWins });
   let line;
   if (!was) { collect(capId); line = `<p><b>${ITEMS[capId].name}</b> added to your Collection</p>`; }
@@ -638,6 +717,7 @@ function nextStage() {
   S.gateNeed = Math.min(2, poolOf(S.stage).filter(id => !owned(id)).length); S.slots = 4; if (S.eq.base !== 'white' && ITEMS[S.eq.base].core !== coreOf(S.stage)) S.eq.base = 'white';
   refill(); coreSig = ''; renderAll(); renderCore(true); checkGate(); save();
   dlg(S.stage >= 2 ? `<h2>Stage 2</h2><div class="bigart">${A('core2_white')}</div><p>New core: <b>2 keys</b></p><p class="devnote">Tap a key to press it. Use a cap on Key 1 or Key 2 from the Collection.</p>` : `<h2>Loop ${S.loop + 1}</h2><div class="bigart">${A('kbase_nohook')}</div><p>Back to the <b>1-key</b> core</p><p class="devnote">Bars and bosses get a little tougher each loop.</p>`, [{ t: 'Go!' }]);
+  if (!S.starterSeen && canBuy('starter')) { S.starterSeen = true; save(); starterDlg('boss_win'); }
 }
 
 /* ===== story intro (code-only; DOM + one canvas). Plays once on a fresh start, or from Settings > Internal tests. Never touches S except ftueDone at the end. ===== */
@@ -946,7 +1026,7 @@ function frame(t) {
   if (t - lastUi > 250) {
     lastUi = t; trialTick(); while (tapTimes.length && t - tapTimes[0] > 1000) tapTimes.shift(); /* rolling 1 s window of every tap that fills the bar (manual, auto, Mega) */
     const tp = tapTimes.length + ' taps/sec'; $('#tps').textContent = tp; $('#btps').textContent = tp;
-    if ($('#shop').classList.contains('open') && S.seenItem) renderShop();
+    if ($('#shop').classList.contains('open')) shopTick();
     if (t >= nextAd && S.seenItem && !B && !mega && !dlgOpen && !adOpen && !$('#merge').classList.contains('open')) spawnAd();
     { const now = Date.now(); S.loot.filter(o => o.k === 'c' && o.exp && o.exp < now).forEach(o => collectLoot(o.id)); }
     if (dirty) save();
@@ -978,16 +1058,16 @@ function boot() {
   $('#gear').onclick = openSettings; $('#gempill').onclick = openShop; $('#sclose').onclick = () => $('#shop').classList.remove('open');
   $('#shopin').addEventListener('click', shopClick); $('#collin').addEventListener('click', e => { const w = e.target.closest('[data-base="white"]'); if (w) { swapEquip('white'); return; } collClick(e); });
   $('#board').addEventListener('click', e => { if (e.target.closest('.lrow.next')) openRow(); }); $('#board').addEventListener('pointerdown', boardDown); addEventListener('pointermove', boardMove); addEventListener('pointerup', boardUp); addEventListener('pointercancel', () => { if (drag) { if (drag.ghost) drag.ghost.remove(); drag = null; renderMerge(); } });
-  $('#ad').onclick = watchMega; $('#trybtn').onclick = openTrial; fx = new TapFx($('#fx')); renderRage();
+  $('#ad').onclick = watchMega; $('#trybtn').onclick = openTrial; fx = new TapFx($('#fx')); renderRage(); S.x2 = iap.has('x2'); iapStart();
   const free = () => !B && !dlgOpen && !adOpen && !$('#merge').classList.contains('open') && !$('#coll').classList.contains('open') && !$('#shop').classList.contains('open');
   $('#app').addEventListener('pointerdown', e => { if (!free()) return; sweeping = true; sweepAt(e.clientX, e.clientY); });
   addEventListener('pointermove', e => { if (sweeping) sweepAt(e.clientX, e.clientY); }); addEventListener('pointerup', () => { sweeping = false; }); addEventListener('pointercancel', () => { sweeping = false; });
   addEventListener('keydown', e => { if (e.code !== 'Space' || e.repeat) return; if (e.target && /INPUT|BUTTON/.test(e.target.tagName)) e.target.blur(); e.preventDefault(); if (dlgOpen || adOpen || $('#merge').classList.contains('open') || $('#coll').classList.contains('open') || $('#shop').classList.contains('open')) return; clearInterval(spaceTimer); const st = B ? $('#bstage') : $('#stage'); const go = () => { if (swapLock) return; click(false); pressFx(st); tap(true); }; go(); spaceSince = performance.now(); spaceTimer = setInterval(go, 83); });
   addEventListener('keyup', e => { if (e.code === 'Space') { clearInterval(spaceTimer); spaceSince = 0; } }); addEventListener('blur', () => { clearInterval(spaceTimer); spaceSince = 0; holdOn = false; holdSince = 0; });
   addEventListener('pagehide', () => { save(); track.hide(); }); addEventListener('pageshow', () => track.show());
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); track.hide(); } else { track.show(); welcomeBack(); } }); /* not fired for a full-screen ad: main.ts */
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); track.hide(); } else { track.show(); welcomeBack(); iapCheck(); } }); /* not fired for a full-screen ad: main.ts */
   if (!Array.isArray(S.loot)) S.loot = []; refill(); renderAll(); renderCore(true); renderLoot(); if (S.seenItem) scheduleAd(); else nextAd = Infinity; if (S.ftueDone && S.asm < 2) asmStart();
-  window.__kc = { startIntro, artSrc: id => { const d = document.createElement('div'); d.innerHTML = A(id); return d.firstChild.getAttribute('src'); }, capScale, coreStack2HTML: (b, c1, c2) => `<div class="core c2"><div class="cb">${A(b, 'cb')}</div><div class="ck k0">${capImg(c1)}</div><div class="ck k1">${capImg(c2)}</div></div>`, coreStackHTML: (b, c) => `<div class="core c1"><div class="cb">${A(b, 'cb')}</div><div class="ck">${capImg(c)}</div></div>`, tileImg: (c, t) => A(tileArt({ c, t })), chains: () => Object.keys(ITEMS).filter(k => ITEMS[k].drop), renderCore, renderAll, renderGoal, swapEquip, prepMax, prepFull, spawnAd, startMega, syncUnl, renderCards, collectAll, dropOn, tapCell, renderMerge, boom, openTrial, trialTick, fx: () => fx, get S() { return S; }, get B() { return B; }, tap, collect, completeChain, openMerge, startBoss, skipToBoss, finishChains, NEWART, fill };
+  window.__kc = { startIntro, artSrc: id => { const d = document.createElement('div'); d.innerHTML = A(id); return d.firstChild.getAttribute('src'); }, capScale, coreStack2HTML: (b, c1, c2) => `<div class="core c2"><div class="cb">${A(b, 'cb')}</div><div class="ck k0">${capImg(c1)}</div><div class="ck k1">${capImg(c2)}</div></div>`, coreStackHTML: (b, c) => `<div class="core c1"><div class="cb">${A(b, 'cb')}</div><div class="ck">${capImg(c)}</div></div>`, tileImg: (c, t) => A(tileArt({ c, t })), chains: () => Object.keys(ITEMS).filter(k => ITEMS[k].drop), renderCore, renderAll, renderGoal, swapEquip, prepMax, prepFull, spawnAd, startMega, syncUnl, renderCards, collectAll, dropOn, tapCell, renderMerge, boom, openShop, buyPack, starterDlg, feedPiggy, iap: () => iap, openTrial, trialTick, fx: () => fx, get S() { return S; }, get B() { return B; }, tap, collect, completeChain, openMerge, startBoss, skipToBoss, finishChains, NEWART, fill };
   if (!S.ftueDone || !S.introSeen) startIntro(); else welcomeBack(); /* story intro plays once per device, existing saves too */
   save(); requestAnimationFrame(t => { lastT = t; frame(t); });
 }

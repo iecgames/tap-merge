@@ -22,6 +22,8 @@ Earlier versions (native Kotlin + Compose, a Preact port of it, the older "Tap &
   draws the level 6 and 7 pictures and the paint jars; a new cap also needs its names in `LEVELS` (`items.ts`).
 - `src/game/fx.ts`: tap effects, one per cap (level 5, 6, 7 = more and bigger), drawn on the `#fx` canvas; at most 150 pieces.
   The tap meter and the 2-minute cap trial are in `game.js`, their numbers in `config.ts` (`rage`, `trial`).
+- `src/game/iap.ts`: the packs and handing each purchase over exactly once; `src/platform/store.ts` + `Billing.java`: Google Play
+  Billing. What a pack gives: `grant()` in `game.js`, numbers in `config.ts` (`iap`). See "Purchases" below.
 - `src/platform/native.ts` + `android/.../NativePlugin.java`: rewarded ads through AppLovin MAX.
 - `Tools/art/`: scripts and painted sources (`src/`) of the key pictures.
 - `test/`: every picture and sound the game names is there; the ad rules.
@@ -97,3 +99,25 @@ AAB/APK to GCS and posts the build card to Discord.
   game starts fresh.
 - MuMu's WebView 110 crashes its renderer (and the app) when `dumpsys meminfo` is run on the renderer process: read
   `/proc/<pid>/smaps_rollup` instead when measuring.
+
+## Purchases
+
+- One-time products in Play Console, ids exactly as here (an id can never be changed or used again); the shop shows Play's price:
+
+  | Id | List price | Bought |
+  |---|---|---|
+  | `mtk_starter_pack` | $1.99 | once |
+  | `mtk_remove_ads` | $2.99 | once |
+  | `mtk_x2_coins` | $4.99 | once |
+  | `mtk_effect_pack` | $2.99 | once |
+  | `mtk_gems_small`, `mtk_gems_medium`, `mtk_gems_large` | $0.99, $4.99, $9.99 | again and again |
+  | `mtk_chest_small`, `mtk_chest_big` | $0.99, $2.99 | again and again |
+  | `mtk_board_slots` | $1.99 | until the board is open |
+  | `mtk_piggy_bank` | $2.99 | again and again |
+
+- Play Console offers products only after a build with the billing permission was uploaded. Then: create and activate the products,
+  add testers under License testing, and install the game from a test track with such an account.
+- "Once" or "again" is decided in the app (acknowledged or consumed), not in Play Console.
+- The browser, and a debug build while Play knows none of the products, sell through a demo sheet without payment. A release
+  build never does: without products its shop says that packs are not available.
+- `node --test test/iap.test.mjs` covers a killed app, slow payments, refunds and a reinstall. Purchases are not checked on a server.

@@ -1,7 +1,8 @@
 // Bridge to the app's own Capacitor plugin "Native" (android/app/src/main/java/com/tap/merge/idle/NativePlugin.java):
-// AppLovin MAX rewarded, interstitial and banner, Firebase / Facebook events and Remote Config.
+// AppLovin MAX rewarded, interstitial and banner, Google Play Billing, Firebase / Facebook events and Remote Config.
 // In the browser there is no plugin and the game shows its fake ad.
 import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
+import type { Bought, BuyStatus } from "../game/iap.ts";
 
 export type EventParams = Record<string, string | number>;
 
@@ -18,6 +19,12 @@ interface NativeApi {
   logEvent(o: { name: string; value?: number; params?: EventParams; /** Firebase only, no value or currency (src/game/track.ts) */ game?: boolean }): Promise<void>;
   /** Remote Config string; without key, the interstitial rules (MTK_SFA_Parameters). */
   getRemoteString(o: { key?: string }): Promise<{ value: string }>;
+  /** Google Play Billing, used by src/platform/store.ts. debug = a debug build. */
+  billingProducts(o: { ids: string[] }): Promise<{ ok: boolean; code: number; debug: boolean; products: { id: string; price: string }[] }>;
+  /** Google's sheet; resolves when it closes. What was bought comes as the event "purchase". */
+  billingBuy(o: { id: string }): Promise<{ status: BuyStatus; code: number }>;
+  billingOwned(): Promise<{ ok: boolean; purchases: Bought[] }>;
+  billingFinish(o: { token: string; consume: boolean }): Promise<{ ok: boolean }>;
   showMediationDebugger(): Promise<void>;
   /** Settings > Privacy Policy: the checklist's URL in the browser. */
   openPrivacyPolicy(): Promise<void>;
@@ -28,6 +35,7 @@ interface NativeApi {
   addListener(event: "rewardedReady", fn: (e: { ready: boolean; inter: boolean }) => void): Promise<PluginListenerHandle>;
   /** height = CSS px to keep free at the bottom for the banner. */
   addListener(event: "banner", fn: (e: { height: number }) => void): Promise<PluginListenerHandle>;
+  addListener(event: "purchase", fn: (p: Bought) => void): Promise<PluginListenerHandle>;
   addListener(event: "remoteConfig", fn: (e: { ok: boolean }) => void): Promise<PluginListenerHandle>;
 }
 

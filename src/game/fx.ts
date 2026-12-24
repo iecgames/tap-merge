@@ -1,5 +1,5 @@
 // Tap effects of the caps: one canvas over the play screen, vector sprites drawn once and reused.
-// A cap's kind is its item id; the plain cap has none. Level 5, 6, 7 = more and bigger. Flame, cloud also grow with
+// A cap's kind is its item id; the plain cap has none ("plain" with the effect pack). Level 5, 6, 7 = more and bigger. Flame, cloud also grow with
 // `heat` (0..1, how fast the player taps). Numbers of pieces are capped, so fast tapping stays smooth.
 import type { Rnd } from "./drops.ts";
 
@@ -16,10 +16,10 @@ export interface Part {
 }
 const P = (s: string, x: number, y: number, o: Partial<Part>): Part => ({ s, x, y, vx: 0, vy: 0, g: 0, rot: 0, vr: 0, a: 0.5, b: 0.5, life: 0.8, op: 1, wait: 0, t: 0, ...o });
 
-/** What each effect is called in the Collection. */
+/** What each effect is called in the Collection; "plain" = a key without a cap of its own, only with the effect pack. */
 export const FX: Record<string, string> = {
   cap_kitty: "Paw prints", cap_puppy: "Bouncy bones", cap_frog: "Water splash", cap_flame: "Embers: tap fast to burn", cap_ghost: "Rising ghosts",
-  cap_cloud: "Rain and lightning", cap_banana: "Flying peels", cap_melon: "Seeds and juice",
+  cap_cloud: "Rain and lightning", cap_banana: "Flying peels", cap_melon: "Seeds and juice", plain: "Shooting stars",
 };
 
 let step = 0, zap = 0; // where the next paw goes; taps until the next lightning
@@ -53,6 +53,9 @@ export function tapParts(kind: string, lv: number, x: number, y: number, r: numb
     }
     case "cap_banana":
       many(1 + up, () => { const a = -Math.PI / 2 + sp(1), v = 300 + rnd() * 160; return P("peel", x + Math.cos(a) * r * 0.7, y - r * 0.4, { vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 900, vr: sp(8), rot: rnd() * TAU, a: 0.52 * k, b: 0.46 * k, life: 1 }); });
+      break;
+    case "plain":
+      many(2 + up, () => { const a = -Math.PI / 2 + sp(1.5), v = 260 + rnd() * 240; return P("star", x + Math.cos(a) * r * 0.8, y - r * 0.3, { vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 780, vr: sp(9), rot: rnd() * TAU, a: (0.3 + rnd() * 0.2) * k, b: 0.1 * k, life: 0.9 }); });
       break;
     case "cap_melon":
       many(3 + up, () => { const a = -Math.PI / 2 + sp(1.4), v = 280 + rnd() * 220; return P("seed", x + Math.cos(a) * r * 0.8, y - r * 0.3, { vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 950, vr: sp(10), rot: rnd() * TAU, a: 0.24 * k, b: 0.24 * k, life: 0.8 }); });

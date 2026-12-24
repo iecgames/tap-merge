@@ -50,6 +50,7 @@ import com.google.firebase.remoteconfig.FirebaseRemoteConfig;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import org.json.JSONException;
 
 /**
  * JS bridge "Native" (src/platform/native.ts): AppLovin MAX rewarded, interstitial and banner, set up like the
@@ -89,6 +90,7 @@ public class NativePlugin extends Plugin {
     public void load() {
         // Like the Kotlin MainActivity: the SDKs start with the activity, not when JS gets round to it.
         Activity activity = getActivity();
+        billing = new Billing(activity, main, p -> notifyListeners("purchase", p));
         Tracking.init(activity);
         // Remote Config, fetched once per launch like FirebaseRemoteConfigModule; JS reads MTK_SFA_Parameters from it.
         FirebaseRemoteConfig.getInstance().fetchAndActivate().addOnCompleteListener(t -> {
@@ -122,6 +124,32 @@ public class NativePlugin extends Plugin {
             initInter(activity);
             if (bannerWanted) createBanner();
         });
+    }
+
+    // ---------------------------------------------------------------- purchases (Billing.java)
+
+    private Billing billing;
+
+    @PluginMethod
+    public void billingProducts(PluginCall call) throws JSONException {
+        List<String> ids = call.getArray("ids").toList();
+        main.post(() -> billing.products(call, ids));
+    }
+
+    @PluginMethod
+    public void billingBuy(PluginCall call) {
+        String id = call.getString("id", "");
+        main.post(() -> billing.buy(call, id));
+    }
+
+    @PluginMethod
+    public void billingOwned(PluginCall call) { main.post(() -> billing.owned(call)); }
+
+    @PluginMethod
+    public void billingFinish(PluginCall call) {
+        String token = call.getString("token", "");
+        boolean consume = Boolean.TRUE.equals(call.getBoolean("consume", false));
+        main.post(() -> billing.finish(call, token, consume));
     }
 
     // ---------------------------------------------------------------- rewarded

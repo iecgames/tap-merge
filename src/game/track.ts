@@ -5,7 +5,8 @@
 //   stage_end      a boss was beaten: time, tries, ads used, levels
 //   currency_flow  coins / diamonds per source, sent with session_end and stage_end
 //   offer_show, offer_choose (place = coins | board | jar | trial; choice = sra | gem | iap | close | short = wanted to pay diamonds, had too few)
-//   upgrade_buy, gift_open, merge_new_tier, board_unlock, jar_get, paint_use, iap_show, iap_start, iap_done
+//   upgrade_buy, gift_open, merge_new_tier, board_unlock, jar_get, paint_use
+//   iap_show (shop or a pack's own popup), iap_start, iap_done, iap_fail (status = cancel | pending | owned | error)
 //
 // Every event carries the player: p_day (1 = first day), p_gems (earned so far), p_sra, p_sra_today, p_iap, level.
 export type Params = Record<string, string | number>;

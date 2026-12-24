@@ -6,7 +6,7 @@ import { ITEMS } from "../src/game/items.ts";
 
 const rnd = () => 0.5, sum = (kind, lv, heat = 0) => { let n = 0, big = 0; for (let i = 0; i < 60; i++) for (const p of tapParts(kind, lv, 200, 400, 90, heat, rnd)) { n++; big = Math.max(big, p.a, p.b); } return { n, big }; };
 test("every cap has an effect that grows with its level; the plain cap has none", () => {
-  assert.deepEqual(Object.keys(FX).sort(), Object.values(ITEMS).filter((x) => x.cat === "cap").map((x) => x.id).sort());
+  assert.deepEqual(Object.keys(FX).filter((k) => k !== "plain").sort(), Object.values(ITEMS).filter((x) => x.cat === "cap").map((x) => x.id).sort());
   for (const k of Object.keys(FX)) { const [a, b, c] = [5, 6, 7].map((lv) => sum(k, lv)); assert.ok(a.n > 0 && c.n > a.n && b.n >= a.n && c.big > a.big, `${k} ${a.n} ${b.n} ${c.n}`); }
   assert.deepEqual(tapParts("", 7, 0, 0, 90, 1, rnd), []);
 });

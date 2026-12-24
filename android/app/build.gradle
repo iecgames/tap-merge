@@ -103,6 +103,9 @@ dependencies {
     implementation "com.amazon.android:aps-sdk:12.0.5"
     implementation "com.applovin.mediation:amazon-tam-adapter:12.0.5.1"
 
+    // Purchases (Billing.java). Brings the permission com.android.vending.BILLING.
+    implementation "com.android.billingclient:billing:9.2.1"
+
     // Tracking, as the Unity Services module: Firebase Analytics, Adjust (attribution + ad revenue), Facebook (app events).
     implementation platform("com.google.firebase:firebase-bom:34.19.0")
     implementation "com.google.firebase:firebase-analytics"

@@ -93,3 +93,12 @@ export function openGift(s: Meta, c: Config, rnd: Rnd): { cells: Cell[]; first: 
   if (rnd() < c.jar.giftChance) cells.push({ j: pick(COLORS, rnd) });
   return { cells: cells.filter(Boolean), first, hit };
 }
+
+/** A bought chest: n = how many pieces of tier 3 and of tier 4; the first one merges with a piece on the board when it can. */
+export function chest(s: Meta, c: Config, n: number[], rnd: Rnd): Piece[] {
+  const out: Piece[] = [], need = needed(s, 4, openCells(s, c));
+  n.forEach((count, i) => { for (let k = 0; k < count; k++) {
+    const chain = chainPick(s, rnd); if (chain) out.push(need && need.t === 3 + i && !k ? need : { c: chain, t: 3 + i });
+  } });
+  return out;
+}
