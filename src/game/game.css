@@ -210,6 +210,17 @@ button{font-family:inherit;color:inherit}
 #dcard .stars{font-size:22px;color:#ffc83a;-webkit-text-stroke:1px var(--navy);letter-spacing:2px}
 .cheats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
 .cheats .buy{font-size:13px;min-height:44px;height:auto;padding:2px 4px;margin:0;line-height:1.1}
+/* tap effects, tap meter, trying a cap */
+#fx{position:absolute;inset:0;width:100%;height:100%;z-index:46;pointer-events:none}
+#rage{align-self:center;flex-shrink:0;width:132px;height:12px;margin-top:6px;border:3px solid var(--navy);border-radius:9px;background:#fff;overflow:hidden}
+#ragefill{height:100%;width:0;background:linear-gradient(90deg,#ffd24a,#ff5a62);transition:width .1s}
+#app.rv0 #rage,#app.rv1 #rage,#app.asm #rage{visibility:hidden}
+.float.big{font-size:30px;color:#ffe14a}
+#trybtn{display:none;position:absolute;left:14px;bottom:44px;z-index:6;background:linear-gradient(#fff,#ffe9b8)}
+#trybtn.show{display:flex}#trybtn.on{pointer-events:none}
+#tryart,#tryart .art{width:50px;height:50px}
+#trytag{position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);background:#ff3b4d;color:#fff;border:2px solid var(--navy);border-radius:9px;font-size:12px;padding:0 7px;font-weight:700;white-space:nowrap}
+#trybtn.on #trytag{background:#3fb52a}
 /* paint jars, a cap's levels and colours */
 .jars{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:6px 10px;border:3px solid var(--navy);border-radius:14px;background:#fff}
 .jars b{font-size:15px;margin-right:4px}

@@ -3,6 +3,7 @@
 import { CFG } from './config.ts';
 import * as D from './drops.ts';
 import * as E from './economy.ts';
+import { FX, TapFx, boomParts, tapParts } from './fx.ts';
 import { ITEMS, LEVELS, artAt, coreOf, nameAt, poolOf } from './items.ts';
 import { PAINT, painted } from './paint.ts';
 import { Tracker } from './track.ts';
@@ -79,7 +80,7 @@ const DROP_P = E.DROP_P;
 /* ===== state ===== */
 const defState = () => ({ coins: 0, gems: 0, stage: 1, income: 0, items: 0, auto: 0, bar: 0, fills: 0, board: Array(CELLS).fill(null), queue: [],
   coll: { cap: [], base: [], sw: [], charm: [], led: [] }, stars: {}, done: [], reached: {}, eq: { cap: [null, null], base: 'white', sw: null, charm: null, led: null },
-  loot: [], phase: 0, slots: 1, active: ['led_aura'], slot3At: null, unl: { items: false, auto: false }, seenItem: false, firstAt: 0, firstDrop: false, firstGift: false, giftOpened: false, giftMiss: 0, rows: 0, jars: {}, paint: {}, paints: {}, ftueDone: false, stageStart: 0, loop: 0, gateNeed: 2, prepOn: false, prepTaps: 0, newItems: 0, taps: 0, bossWins: 0,
+  loot: [], phase: 0, slots: 1, active: ['led_aura'], slot3At: null, unl: { items: false, auto: false }, seenItem: false, firstAt: 0, firstDrop: false, firstGift: false, giftOpened: false, giftMiss: 0, rows: 0, jars: {}, paint: {}, paints: {}, rage: 0, trial: null, tryNext: 0, ftueDone: false, stageStart: 0, loop: 0, gateNeed: 2, prepOn: false, prepTaps: 0, newItems: 0, taps: 0, bossWins: 0,
   devil: false, reveal: 0, asm: 0, rv1f: 0, x2: false, fdN: 0, fdDay: '', fdNext: 0, seenAt: Date.now(), snd: true, ad3: false, hold: true });
 let S = defState();
 let dirty = false, dlgQ = [], dlgOpen = false, adOpen = false, B = null, megaEnd = 0, nextAd = Infinity, sel = null, drag = null, popCell = -1, spawnCells = new Set();
@@ -204,10 +205,13 @@ function skin(id, lv, color) {
   if (c) { const src = h.match(/ src="([^"]+)"/)[1], u = painted(src, c, repainted); if (u) h = h.replace(` src="${src}"`, ` src="${u}"`); }
   return h;
 }
+/* what sits on key k: the cap being tried (key 1), else the equipped one, else nothing (the plain cap) */
+const trialOn = () => !!S.trial && S.trial.until > Date.now();
+const capOn = k => k === 0 && trialOn() ? { id: S.trial.id, lv: S.trial.lv, color: '' } : S.eq.cap[k] ? { id: S.eq.cap[k], lv: lvOf(S.eq.cap[k]), color: S.paint[S.eq.cap[k]] || '' } : null;
 function repainted() { renderCore(true); if ($('#coll').classList.contains('open')) renderColl(); $$('#dcard [data-skin]').forEach(a => { a.innerHTML = skin(a.dataset.skin, +a.dataset.lv, a.dataset.color); }); }
 function coreHTML() {
   const two = S.stage >= 2, base = S.eq.base;
-  const cap = k => S.eq.cap[k] ? skin(S.eq.cap[k]) : capImg('cap_orange');
+  const cap = k => { const o = capOn(k); return o ? skin(o.id, o.lv, o.color) : capImg('cap_orange'); };
   if (!two) {
     const sk = { base1_mint: SK.mint, base1_pink: SK.pink, base1_wood: SK.wood }[base], b = base !== 'white' && hasNew(base) ? A(base, 'cb') : A('kbase_nohook', 'cb').replace('<img ', sk ? `<img style="filter:${sk}" ` : '<img ');
     return `<div class="core c1"><div class="cb">${b}</div>${S.asm < 2 ? '' : `<div class="ck k0">${cap(0)}</div>`}</div>`;
@@ -216,7 +220,7 @@ function coreHTML() {
   return `<div class="core c2"><div class="cb">${A(bid, 'cb' + (base === 'white' ? ' neutral' : ''))}</div><div class="ck k0">${cap(0)}</div><div class="ck k1">${cap(1)}</div></div>`;
 }
 function renderCore(force) {
-  const sig = [S.stage >= 2, S.asm < 2, S.eq.base, S.eq.cap.map(c => c && c + lvOf(c) + (S.paint[c] || '')).join(), S.eq.charm, S.eq.led].join('|');
+  const sig = [S.stage >= 2, S.asm < 2, S.eq.base, [0, 1].map(k => { const o = capOn(k); return o && o.id + o.lv + o.color; }).join(), S.eq.charm, S.eq.led].join('|');
   if (sig === coreSig && !force) return; coreSig = sig;
   const h = coreHTML(), ch = S.eq.charm ? `<div class="chm${S.stage >= 2 ? ' c2' : ''}">${A(ITEMS[S.eq.charm].art)}</div>` : '';
   ['#stage', '#bstage'].forEach(s => { const st = $(s); st.querySelector('.obj').innerHTML = h; st.querySelector('.decor').innerHTML = ch; st.classList.toggle('aura', !!S.eq.led); });
@@ -239,7 +243,36 @@ function asmTap() {
 function pressFx(st, key) { /* one tap = one key: the one named by key (nearest to the pointer); no key = alternate (spacebar / hold cheat / auto) */
   const k = key !== undefined ? key : S.stage >= 2 ? kidx : 0; if (key === undefined) kidx = 1 - kidx; const c = 'dn' + k; st.classList.add('dn', c); clearTimeout(st['_t' + k]);
   st['_t' + k] = setTimeout(() => { st.classList.remove(c); if (!st.classList.contains('dn0') && !st.classList.contains('dn1')) st.classList.remove('dn'); }, 50);
-  const ch = st.querySelector('.chm img'); if (ch) { ch.classList.remove('swing'); void ch.offsetWidth; ch.classList.add('swing'); } }
+  tapFx(st, k); const ch = st.querySelector('.chm img'); if (ch) { ch.classList.remove('swing'); void ch.offsetWidth; ch.classList.add('swing'); } }
+/* ===== tap effects (fx.ts): the cap's own, and the big one when the tap meter is full ===== */
+let fx = null;
+const panelOpen = () => ['#merge', '#coll', '#shop'].some(q => $(q).classList.contains('open'));
+function keySpot(st, k) { const el = st.querySelector('.ck.k' + k) || st, a = $('#app').getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - a.left + r.width / 2, y: r.top - a.top + r.height * .45, r: r.width * .297 }; } /* a cap's painted width is 228 of its 384 px */
+function tapFx(st, k) { const o = capOn(k); if (!o || !fx || panelOpen()) return; const p = keySpot(st, k); fx.add(tapParts(o.id, o.lv, p.x, p.y, p.r, Math.min(1, Math.max(0, (tapTimes.length - 3) / 7)), Math.random)); }
+function renderRage() { $('#ragefill').style.width = Math.min(100, S.rage / CFG.rage.taps * 100) + '%'; }
+function rageTap() { if (S.reveal < 2) return; S.rage = (S.rage || 0) + 1; if (S.rage >= CFG.rage.taps) boom(); renderRage(); }
+function boom() {
+  const st = $('#stage'), o = capOn(0), p = keySpot(st, 0), at = center(st), v = Math.max(1, Math.round(E.playCoins(S, CFG, CFG.rage.minutes) * 10) / 10); S.rage = 0;
+  addCoins(v, 'rage'); renderCoins(); renderCards(); fx.add(boomParts(o ? o.id : '', p.x, p.y, p.r, Math.random));
+  st.classList.remove('shk'); void st.offsetWidth; st.classList.add('shk'); setTimeout(() => st.classList.remove('shk'), 300); introWarm(); introBoom(true);
+  for (let i = 0; i < 6; i++) setTimeout(() => fly(A('coin'), at, center($('.pill.gold')), 600, 60, () => bump($('.pill.gold'))), i * 50); floatAt({ x: at.x, y: at.y - 120 }, 'BOOM! +' + fmt(v), 'float big');
+}
+/* ===== try a cap with a strong effect: 2 minutes for an ad (or a diamond) ===== */
+let tryPick = null;
+function pickTrial() { const c = itemsOf('cap').map(x => ({ id: x.id, lv: owned(x.id) || LEVELS[x.id] ? 7 : 5 })).filter(o => !(owned(o.id) && lvOf(o.id) >= o.lv)); return c.length ? c[Math.floor(Math.random() * c.length)] : null; }
+function trialTick() { /* every 250 ms */
+  const b = $('#trybtn'), now = Date.now();
+  if (S.trial && !trialOn()) { const t = S.trial; S.trial = null; S.tryNext = now + CFG.trial.everyMin * 60000; renderCore(true); dirty = true;
+    if (!B && !dlgOpen && !panelOpen()) dlg(`<h2>Time's up!</h2><div class="bigart">${skin(t.id, t.lv, '')}</div><p>Merge ${ITEMS[t.id].drop ? 'caps to keep <b>' + nameAt(t.id, t.lv) + '</b> and its effect' : 'on: a boss holds <b>' + nameAt(t.id, t.lv) + '</b>'}.</p>`, [{ t: 'Open Merge', cb: openMerge }], { close: () => {} }); }
+  const on = trialOn(); if (on) tryPick = null; else if (!tryPick && S.seenItem && S.taps >= CFG.trial.fromTaps && now >= (S.tryNext || 0)) { tryPick = pickTrial(); if (tryPick) $('#tryart').innerHTML = skin(tryPick.id, tryPick.lv, ''); else S.tryNext = now + 3600000; }
+  const show = on || (!!tryPick && !B); if (b.classList.contains('show') !== show) b.classList.toggle('show', show); b.classList.toggle('on', on);
+  const tag = on ? fmtCd(S.trial.until - now).slice(3) : 'TRY'; if ($('#trytag').textContent !== tag) $('#trytag').textContent = tag;
+}
+function openTrial() {
+  if (trialOn() || !tryPick) return; const t = tryPick, later = () => { tryPick = null; S.tryNext = Date.now() + CFG.trial.everyMin * 60000; trialTick(); };
+  offer('trial', { html: `<h2>Try ${nameAt(t.id, t.lv)}</h2><div class="bigart">${skin(t.id, t.lv, '')}</div><p><b>${FX[t.id]}</b></p><p>On your key for ${CFG.trial.minutes} minutes.</p>`, ad: 'trial', gems: CFG.sra.gemPerSra, info: { item: t.id, tier: t.lv }, back: later,
+    get: () => { S.trial = { id: t.id, lv: t.lv, until: Date.now() + CFG.trial.minutes * 60000 }; $('#tryart').innerHTML = skin(t.id, t.lv, ''); renderCore(true); trialTick(); } });
+}
 function nearestKey(e, st) { const ks = [...st.querySelectorAll('.core.c2 .ck')]; if (ks.length < 2) return 0; let best = 0, bd = 1e9; ks.forEach((el, i) => { const r = el.getBoundingClientRect(), d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)); if (d < bd) { bd = d; best = i; } }); return best; }
 
 function renderCoins() { $('#total').textContent = S.taps; $('#btotal').textContent = S.taps; $$('.cv').forEach(e => { e.textContent = fmt(S.coins); }); $$('.gv').forEach(e => { e.textContent = S.gems; }); }
@@ -279,6 +312,7 @@ function tap(manual) {
   if (S.asm === 2) { S.asm = 3; asmSync(); }
   S.taps++; track.tap(manual); dirty = true; $('#total').textContent = S.taps; tapTimes.push(performance.now()); if (manual) { const tt = $('#total'); tt.classList.remove('tpop'); void tt.offsetWidth; tt.classList.add('tpop'); }
   if (manual && prepFull()) { startBoss(); return; }
+  if (manual) rageTap();
   S.bar += tapMul(); if (S.prepOn) S.prepTaps = Math.min(prepMax(), S.prepTaps + tapMul());
   while (S.bar >= barMax()) { S.bar -= barMax(); fill(); }
   renderGoal();
@@ -521,7 +555,7 @@ function capDlg(id, pick) {
   const lvs = [5, 6, 7].map(n => `<span class="lvc${n <= lv ? '' : ' no'}"><span data-skin="${id}" data-lv="${n}" data-color="${c}">${skin(id, n, c)}</span><i>${n <= lv ? nameAt(id, n) : 'Level ' + n}</i></span>`).join('');
   const sw = [''].concat(D.COLORS).map(k => `<button class="sw${k === c ? ' on' : ''}${hasPaint(id, k) ? ' got' : ''}" data-c="${k}" aria-label="${k ? PAINT[k].name : 'Original'}">${k ? A('jar_' + k) + (hasPaint(id, k) ? '<i>✓</i>' : `<i>${S.jars[k] || 0}</i>`) : A(ITEMS[id].art)}</button>`).join('');
   const n = S.jars[c] || 0, use = () => { S.jars[c]--; (S.paints[id] = S.paints[id] || []).push(c); track.event('paint_use', { item: id, color: c }); set(); burst(center($('#dcard')), 12); capDlg(id); };
-  dlg(`<h2>${nameAt(id, lv)}</h2><div class="bigart" data-skin="${id}" data-lv="${lv}" data-color="${c}">${skin(id, lv, c)}</div><div class="lvs">${lvs}</div><div class="sws">${sw}</div><p class="devnote" style="opacity:.8">${own ? perkTxt(id) : n ? `Use 1 ${PAINT[c].name} paint? This cap keeps the colour.` : `No ${PAINT[c].name} paint left`}</p>`,
+  dlg(`<h2>${nameAt(id, lv)}</h2><div class="bigart" data-skin="${id}" data-lv="${lv}" data-color="${c}">${skin(id, lv, c)}</div><div class="lvs">${lvs}</div><div class="sws">${sw}</div><p class="devnote" style="opacity:.8">${own ? `Tap effect: <b>${FX[id]}</b>${lv < 7 ? ', stronger at level ' + (lv + 1) : ''}<br>${perkTxt(id)}` : n ? `Use 1 ${PAINT[c].name} paint? This cap keeps the colour.` : `No ${PAINT[c].name} paint left`}</p>`,
     own ? useDlgButtons(id) : [{ t: 'Back', cls: 'gray', cb: again() }, n ? { t: 'Paint', cb: use } : { t: 'Get paint', cb: () => offer('jar', { html: `<h2>${PAINT[c].name} paint</h2><div class="bigart">${A('jar_' + c)}</div><p>One jar paints one cap. Gifts and bosses drop them too.</p>`, ad: 'jar', gems: CFG.jar.gems, info: { color: c }, get: how => { addJar(c, how); capDlg(id, c); }, back: again(c) }) }],
     { still: pick !== undefined, after() { $$('#dcard .sw').forEach(b => { b.onclick = () => { $('#dlg').classList.remove('show'); dlgOpen = false; capDlg(id, b.dataset.c); }; }); } });
 }
@@ -899,7 +933,7 @@ function holdRate(ms) { return ms < 300 ? 0 : ms < 2000 ? 10 : ms < 3500 ? 20 : 
 /* ===== loop ===== */
 function frame(t) {
   hintCheck(t);
-  const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
+  const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t; if (fx.count) { if (panelOpen()) fx.clear(); else fx.frame(dt); }
   const mega = megaEnd > t; if (!mega && $('#app').classList.contains('mega')) { ['#stage', '#goal', '#app'].forEach(q => $(q).classList.remove('mega')); renderGoal(); }
   if (!dlgOpen && !adOpen) {
     if (B) {
@@ -909,7 +943,7 @@ function frame(t) {
     if (mega) { renderGoal(); showerT -= dt; if (showerT <= 0) { showerT = 0.12; shower(); } }
   }
   if (t - lastUi > 250) {
-    lastUi = t; while (tapTimes.length && t - tapTimes[0] > 1000) tapTimes.shift(); /* rolling 1 s window of every tap that fills the bar (manual, auto, Mega) */
+    lastUi = t; trialTick(); while (tapTimes.length && t - tapTimes[0] > 1000) tapTimes.shift(); /* rolling 1 s window of every tap that fills the bar (manual, auto, Mega) */
     const tp = tapTimes.length + ' taps/sec'; $('#tps').textContent = tp; $('#btps').textContent = tp;
     if ($('#shop').classList.contains('open') && S.seenItem) renderShop();
     if (t >= nextAd && S.seenItem && !B && !mega && !dlgOpen && !adOpen && !$('#merge').classList.contains('open')) spawnAd();
@@ -943,7 +977,7 @@ function boot() {
   $('#gear').onclick = openSettings; $('#gempill').onclick = openShop; $('#sclose').onclick = () => $('#shop').classList.remove('open');
   $('#shopin').addEventListener('click', shopClick); $('#collin').addEventListener('click', e => { const w = e.target.closest('[data-base="white"]'); if (w) { swapEquip('white'); return; } collClick(e); });
   $('#board').addEventListener('click', e => { if (e.target.closest('.lrow.next')) openRow(); }); $('#board').addEventListener('pointerdown', boardDown); addEventListener('pointermove', boardMove); addEventListener('pointerup', boardUp); addEventListener('pointercancel', () => { if (drag) { if (drag.ghost) drag.ghost.remove(); drag = null; renderMerge(); } });
-  $('#ad').onclick = watchMega;
+  $('#ad').onclick = watchMega; $('#trybtn').onclick = openTrial; fx = new TapFx($('#fx')); renderRage();
   const free = () => !B && !dlgOpen && !adOpen && !$('#merge').classList.contains('open') && !$('#coll').classList.contains('open') && !$('#shop').classList.contains('open');
   $('#app').addEventListener('pointerdown', e => { if (!free()) return; sweeping = true; sweepAt(e.clientX, e.clientY); });
   addEventListener('pointermove', e => { if (sweeping) sweepAt(e.clientX, e.clientY); }); addEventListener('pointerup', () => { sweeping = false; }); addEventListener('pointercancel', () => { sweeping = false; });
@@ -952,7 +986,7 @@ function boot() {
   addEventListener('pagehide', () => { save(); track.hide(); }); addEventListener('pageshow', () => track.show());
   document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); track.hide(); } else { track.show(); welcomeBack(); } }); /* not fired for a full-screen ad: main.ts */
   if (!Array.isArray(S.loot)) S.loot = []; refill(); renderAll(); renderCore(true); renderLoot(); if (S.seenItem) scheduleAd(); else nextAd = Infinity; if (S.ftueDone && S.asm < 2) asmStart();
-  window.__kc = { startIntro, artSrc: id => { const d = document.createElement('div'); d.innerHTML = A(id); return d.firstChild.getAttribute('src'); }, capScale, coreStack2HTML: (b, c1, c2) => `<div class="core c2"><div class="cb">${A(b, 'cb')}</div><div class="ck k0">${capImg(c1)}</div><div class="ck k1">${capImg(c2)}</div></div>`, coreStackHTML: (b, c) => `<div class="core c1"><div class="cb">${A(b, 'cb')}</div><div class="ck">${capImg(c)}</div></div>`, tileImg: (c, t) => A(tileArt({ c, t })), chains: () => Object.keys(ITEMS).filter(k => ITEMS[k].drop), renderCore, renderAll, renderGoal, swapEquip, prepMax, prepFull, spawnAd, startMega, syncUnl, renderCards, collectAll, dropOn, tapCell, renderMerge, get S() { return S; }, get B() { return B; }, tap, collect, completeChain, openMerge, startBoss, skipToBoss, finishChains, NEWART, fill };
+  window.__kc = { startIntro, artSrc: id => { const d = document.createElement('div'); d.innerHTML = A(id); return d.firstChild.getAttribute('src'); }, capScale, coreStack2HTML: (b, c1, c2) => `<div class="core c2"><div class="cb">${A(b, 'cb')}</div><div class="ck k0">${capImg(c1)}</div><div class="ck k1">${capImg(c2)}</div></div>`, coreStackHTML: (b, c) => `<div class="core c1"><div class="cb">${A(b, 'cb')}</div><div class="ck">${capImg(c)}</div></div>`, tileImg: (c, t) => A(tileArt({ c, t })), chains: () => Object.keys(ITEMS).filter(k => ITEMS[k].drop), renderCore, renderAll, renderGoal, swapEquip, prepMax, prepFull, spawnAd, startMega, syncUnl, renderCards, collectAll, dropOn, tapCell, renderMerge, boom, openTrial, trialTick, fx: () => fx, get S() { return S; }, get B() { return B; }, tap, collect, completeChain, openMerge, startBoss, skipToBoss, finishChains, NEWART, fill };
   if (!S.ftueDone || !S.introSeen) startIntro(); else welcomeBack(); /* story intro plays once per device, existing saves too */
   save(); requestAnimationFrame(t => { lastT = t; frame(t); });
 }

@@ -4,7 +4,7 @@
 //   session_end    the visit so far when the app goes to the background; a return within 5 min is the next `part` of the same `sid`
 //   stage_end      a boss was beaten: time, tries, ads used, levels
 //   currency_flow  coins / diamonds per source, sent with session_end and stage_end
-//   offer_show, offer_choose (choice = sra | gem | iap | close | short = wanted to pay diamonds, had too few)
+//   offer_show, offer_choose (place = coins | board | jar | trial; choice = sra | gem | iap | close | short = wanted to pay diamonds, had too few)
 //   upgrade_buy, gift_open, merge_new_tier, board_unlock, jar_get, paint_use, iap_show, iap_start, iap_done
 //
 // Every event carries the player: p_day (1 = first day), p_gems (earned so far), p_sra, p_sra_today, p_iap, level.

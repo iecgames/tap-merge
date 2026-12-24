@@ -17,10 +17,12 @@
  <div id="goal"><div id="goalbar"><div id="goalfill"></div><div id="goaltxt"></div><div id="bico"></div></div></div>
  <div id="total">0</div>
  <div id="stats"><span id="tps">0 taps/sec</span></div>
+ <div id="rage" aria-hidden="true"><div id="ragefill"></div></div>
  <div id="stagewrap">
   <div id="sidebtns"><button class="fbtn" id="collbtn" aria-label="Collection"><span class="ico" data-art="icon_book"></span></button><button class="fbtn" id="bag" aria-label="Merge"><span class="ico" data-art="icon_pile"></span><span id="badge">0</span></button></div>
   <div id="loot"></div>
   <div class="stage" id="stage"><div class="rays"></div><div class="obj"></div><div class="decor"></div></div>
+  <button class="fbtn" id="trybtn" aria-label="Try a cap"><span id="tryart"></span><span class="tag" id="trytag">TRY</span></button>
   <button id="ad" aria-label="Watch ad"><span class="ico" data-art="ad"></span><span class="tag">MEGA</span></button>
  </div>
  <div id="hint">Cheat mode: hold to tap</div>
@@ -51,6 +53,7 @@
     <div id="bstagewrap"><div class="stage" id="bstage"><div class="rays"></div><div class="obj"></div><div class="decor"></div></div></div>
  </div>
 
+ <canvas id="fx"></canvas>
  <div id="dlg"><div id="dcard"></div></div>
  <div class="iap" id="iap"><div class="iapsheet" id="iapsheet"></div></div>
  <div id="adov"><div style="font-size:13px;opacity:.7;letter-spacing:.2em">FAKE AD</div><div class="adbox">AD</div><div id="admsg" style="font-weight:600"></div><div class="adcount" id="adcount"></div><button class="buy adx" id="adx">Continue</button></div>

@@ -20,6 +20,8 @@ Earlier versions (native Kotlin + Compose, a Preact port of it, the older "Tap &
   not a forecast.
 - `src/game/paint.ts`: a cap in another colour, made from its picture on the device (no extra art). `Tools/art/draw_levels.py`
   draws the level 6 and 7 pictures and the paint jars; a new cap also needs its names in `LEVELS` (`items.ts`).
+- `src/game/fx.ts`: tap effects, one per cap (level 5, 6, 7 = more and bigger), drawn on the `#fx` canvas; at most 150 pieces.
+  The tap meter and the 2-minute cap trial are in `game.js`, their numbers in `config.ts` (`rage`, `trial`).
 - `src/platform/native.ts` + `android/.../NativePlugin.java`: rewarded ads through AppLovin MAX.
 - `Tools/art/`: scripts and painted sources (`src/`) of the key pictures.
 - `test/`: every picture and sound the game names is there; the ad rules.
