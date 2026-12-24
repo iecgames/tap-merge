@@ -73,8 +73,9 @@ AAB/APK to GCS and posts the build card to Discord.
   `.bmask` in `src/platform.css` hides the cap's foot behind the base. Art sources: `Tools/art/*.svg`, exported at
   640x640; when the base's opening moves, change the numbers in `.bmask` too.
 - Key pictures are generated, never edit the PNGs. Caps and base parts: `python Tools/art/square_keys.py` straightens the
-  painted sources in `Tools/art/src/` and lowers their front wall (keys are flat at every tier: `FLAT`); plain (yellow) cap, finished bases, Keys icon: `python Tools/art/draw_keys.py`
-  draws them (vectors in `Tools/art/keys/`). Then `draw_levels.py` (levels 6/7, jars, book and Merge icons), and last
+  sides of the painted sources in `Tools/art/src/`; plain (yellow) cap, finished bases, Keys icon: `python Tools/art/draw_keys.py`
+  draws them (vectors in `Tools/art/keys/`). Every key is seen from above at an angle, with a high front wall; the proportions
+  are at the top of `draw_keys.py`. When a base changes, `.chm` in `src/platform.css` (the hanging charm) may need moving. Then `draw_levels.py` (levels 6/7, jars, book and Merge icons), and last
   `boxes.py`: it measures every picture, so the merge board draws each tier bigger than the one before (`TIER_SIZE` in
   `src/game/items.ts`).
 - WebViews before Chrome 123 paint `-webkit-text-stroke` over the letters: `src/platform.css` outlines the big texts with

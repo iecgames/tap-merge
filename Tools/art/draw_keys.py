@@ -1,5 +1,7 @@
-"""The plain cap and the finished key bases, drawn as rounded rectangles. Cap: a top face as wide as the cap, a wall in
-front. Base: wider than the cap, a recess the cap sits in, a lip and a wall in front. Writes the vector sources to
+"""The plain cap and the finished key bases, seen from above at an angle. Cap: a top face as wide as the cap, a high wall in
+front with light and dark corners; it stands out above the base's back edge. Base: a little wider than the cap, a recess the cap
+sits in, a lip and a thick wall in front. In base widths: base 1.12 high, its wall 0.23, the cap 0.2 above it; the cap's wall is
+0.32 of the cap's width. Writes the vector sources to
 Tools/art/keys/*.svg and the pictures to public/assets.
 
   python Tools/art/draw_keys.py            # needs Pillow and Chrome (or CHROME=<path>)
@@ -15,10 +17,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "public", "assets")
 CHROME = os.environ.get("CHROME", r"C:\Program Files\Google\Chrome\Application\chrome.exe")
 LINE = "#010d47"
-TOP, LIP, FOOT, R = 86, 313, 339, 46  # back edge, front edge of the top face, foot of the wall, corner
-MARGIN = 131.5  # from a cap's middle to the side of the base (the cap: 114)
-SKIN = {  # top face, wall, wall's light corners, recess floor, recess walls
-    "white": ("#fff8ea", "#ecc9ae", "#fae3d0", "#efd3bf", "#c99f86"),
+TOP, LIP, FOOT, R = 95, 320, 379, 44  # back edge (hidden behind the lowest cap, the frog), front edge of the top face, foot of the wall, corner
+MARGIN = 127  # from a cap's middle to the side of the base (the cap: 114)
+SKIN = {  # top face, wall, wall's light corner, recess floor, recess walls
+    "white": ("#fff8ea", "#ecc9ae", "#fdeadb", "#efd3bf", "#c99f86"),
     "mint": ("#cdffe7", "#86cba8", "#aeeacb", "#9edabd", "#67a587"),
     "pink": ("#ffbdd5", "#e685a8", "#ffa9c7", "#f499ba", "#b95a7c"),
     "wood": ("#efb260", "#c98a42", "#e5a653", "#d4984d", "#a86d31"),
@@ -34,7 +36,7 @@ def path(name):
 
 
 def cap():
-    x0, x1, y0, y1, lip = 82, 303, 99.5, 288, 262  # middle of the outline; lip: front edge of the top face
+    x0, x1, y0, y1, lip = 82, 303, 43, 288, 218  # middle of the outline; lip: front edge of the top face
     w, a, b = x1 - x0, x0 + 9, x1 - 9  # a, b: sides of the top face
     s = lambda px: f"{px / w:.4f}"
 
@@ -44,14 +46,14 @@ def cap():
 
     return "".join([
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 384" width="768" height="768"><defs>',
-        # sides and wall, the darker strip at the foot: light corners of a fixed width; the top face
-        grad("w", [(0, "#fff3e9"), (s(9), "#f3dfd9"), (s(24), "#f7e6e2"), (s(34), "#dbbfb8"), (s(w - 36), "#d4b6b0"), (s(w - 24), "#e4cecb"), (s(w - 8), "#dcc3c0"), (1, "#cfb0ad")]),
-        grad("d", [(0, "#c3a4a3"), (s(24), "#c7a8a6"), (s(40), "#ae8a8c"), (s(w - 40), "#a58186"), (s(w - 24), "#c19b99"), (1, "#a88589")]),
+        # the light left side and the darker right one, the front between them; the top face
+        grad("w", [(0, "#fff3e9"), (s(9), "#f6e5df"), (0.25, "#f3dfd9"), (0.75, "#c4a5a0"), (s(w - 9), "#cbaca8"), (1, "#bb9995")]),
+        grad("d", [(0, "#dcc0b9"), (0.8, "#d2b2ab"), (1, "#b8948f")], True),
         grad("t", [(0, "#fffaf8"), (0.12, "#fcefed"), (0.8, "#faebe8"), (1, "#fdf3f0")], True),
         f'<filter id="s"><feGaussianBlur stdDeviation="4"/></filter><clipPath id="b"><rect x="{x0}" y="{y0}" width="{w}" height="{y1 - y0}" rx="44"/></clipPath></defs>',
         f'<g clip-path="url(#b)"><rect x="{x0}" y="{y0}" width="{w}" height="{y1 - y0}" fill="url(#w)"/>',
         f'<rect x="{a + 6}" y="{y0 + 30}" width="{b - a - 12}" height="{lip - y0 - 23}" rx="34" fill="#8c6468" opacity=".3" filter="url(#s)"/>',
-        f'<path d="M{x0} {y1 - 44}C{x0 + 3} {y1 - 22} {x0 + 20} {y1 - 11} {x0 + 44} {y1 - 11}H{x1 - 44}C{x1 - 20} {y1 - 11} {x1 - 3} {y1 - 22} {x1} {y1 - 44}V{y1}H{x0}Z" fill="url(#d)"/>',
+        f'<path d="M{x0 + 62} {lip - 4}C{x0 + 42} {lip + 14} {x0 + 27} {lip + 36} {x0 + 23} {y1}H{x1 - 23}C{x1 - 27} {lip + 36} {x1 - 42} {lip + 14} {x1 - 62} {lip - 4}Z" fill="url(#d)"/>',
         f'<rect x="{a}" y="{y0 + 7}" width="{b - a}" height="{lip - y0 - 7}" rx="37" fill="url(#t)"/>',
         # light: the rim, stronger on the front edge with a gap and a dash; spots
         f'<rect x="{a + 2}" y="{y0 + 9}" width="{b - a - 4}" height="{lip - y0 - 11}" rx="35" fill="none" stroke="#fff" stroke-width="4" opacity=".6"/>',
@@ -68,14 +70,13 @@ def base(skin, keys):
     mid = [192.5] if keys == 1 else [270 - 119.2, 270 + 119.2]
     x0, x1 = mid[0] - MARGIN, mid[-1] + MARGIN
     bw = x1 - x0
-    s = lambda px: f"{px / bw:.4f}"  # wall shading: light corners of a fixed width
+    s = lambda px: f"{px / bw:.4f}"  # wall shading: a light left corner and a darker right one, of a fixed width
     o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} 384" width="{w * 2}" height="768"><defs>'
-         f'<linearGradient id="w"><stop offset="0" stop-color="{light}"/><stop offset="{s(30)}" stop-color="{light}"/><stop offset="{s(35)}" stop-color="{wall}"/>'
-         f'<stop offset="{s(bw - 48)}" stop-color="{wall}"/><stop offset="{s(bw - 43)}" stop-color="{light}"/><stop offset="{s(bw - 24)}" stop-color="{light}"/><stop offset="{s(bw - 19)}" stop-color="{wall}"/></linearGradient>'
+         f'<linearGradient id="w"><stop offset="{s(28)}" stop-color="{light}"/><stop offset="{s(28)}" stop-color="{wall}"/></linearGradient>'
          f'<linearGradient id="d" x2="0" y2="1"><stop offset="0" stop-color="{deep}"/><stop offset=".25" stop-color="{floor}"/><stop offset=".85" stop-color="{floor}"/><stop offset="1" stop-color="{deep}"/></linearGradient>'
          f'<clipPath id="b"><rect x="{x0}" y="{TOP}" width="{bw}" height="{FOOT - TOP}" rx="{R}"/></clipPath></defs>'
          f'<g clip-path="url(#b)"><rect x="{x0}" y="{TOP}" width="{bw}" height="{FOOT - TOP}" fill="url(#w)"/>'
-         f'<rect x="{x0}" y="{FOOT - 12}" width="{bw}" height="12" fill="{deep}" opacity=".35"/>'
+         f'<rect x="{x1 - 26}" y="{TOP}" width="26" height="{FOOT - TOP}" fill="{deep}" opacity=".3"/><rect x="{x0}" y="{FOOT - 11}" width="{bw}" height="11" fill="{deep}" opacity=".25"/>'
          f'<rect x="{x0}" y="{TOP - 20}" width="{bw}" height="{LIP - TOP + 20}" rx="{R}" fill="{top}"/>']
     if skin == "wood":
         o.append(f'<g fill="none" stroke="{wall}" stroke-width="3.5" opacity=".55">' + "".join(
