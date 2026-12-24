@@ -15,7 +15,7 @@ interface NativeApi {
   showBanner(): Promise<void>;
   hideBanner(): Promise<void>;
   /** Analytics event to Firebase and Facebook; the plugin adds count, Dx, Dy, cumulative_revenue, remote_ab_name. */
-  logEvent(o: { name: string; value?: number; params?: EventParams }): Promise<void>;
+  logEvent(o: { name: string; value?: number; params?: EventParams; /** Firebase only, no value or currency (src/game/track.ts) */ game?: boolean }): Promise<void>;
   /** Remote Config string; without key, the interstitial rules (MTK_SFA_Parameters). */
   getRemoteString(o: { key?: string }): Promise<{ value: string }>;
   showMediationDebugger(): Promise<void>;

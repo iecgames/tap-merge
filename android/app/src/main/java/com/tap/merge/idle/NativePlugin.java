@@ -424,7 +424,8 @@ public class NativePlugin extends Plugin {
             else if (v instanceof Number) b.putDouble(k, ((Number) v).doubleValue());
             else if (v != null) b.putString(k, String.valueOf(v));
         }
-        Tracking.event(name, value, b);
+        if (Boolean.TRUE.equals(call.getBoolean("game", false))) Tracking.game(name, b);
+        else Tracking.event(name, value, b);
         call.resolve();
     }
 

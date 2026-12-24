@@ -1,7 +1,10 @@
 /* The game: state, tapping, merge board, collection, boss, shop, story intro. Loaded by src/main.ts. */
 
+import { CFG } from './config.ts';
+import * as E from './economy.ts';
+import { Tracker } from './track.ts';
+
 (() => {
-'use strict';
 /* ===== art: new PNGs (assets/new/<id>.png) -> old assets -> inline SVG ===== */
 const NEWART = new Set(/*NEWART*/["base1_mint","base1_mint_t1","base1_mint_t2","base1_mint_t3","base1_mint_t4","base1_pink","base1_pink_t1","base1_pink_t2","base1_pink_t3","base1_pink_t4","base1_wood","base1_wood_t1","base1_wood_t2","base1_wood_t3","base1_wood_t4","base2_mint","base2_mint_t1","base2_mint_t2","base2_mint_t3","base2_mint_t4","base2_pink","base2_pink_t1","base2_pink_t2","base2_pink_t3","base2_pink_t4","base_t1","base_t2","base_t3","base_t4","boss_banana","boss_melon","cap_cloud","cap_cloud_t1","cap_cloud_t2","cap_cloud_t3","cap_cloud_t4","cap_flame","cap_flame_t1","cap_flame_t2","cap_flame_t3","cap_flame_t4","cap_frog","cap_frog_t1","cap_frog_t2","cap_frog_t3","cap_frog_t4","cap_ghost","cap_ghost_t1","cap_ghost_t2","cap_ghost_t3","cap_ghost_t4","cap_kitty","cap_kitty_t1","cap_kitty_t2","cap_kitty_t3","cap_kitty_t4","cap_melon","cap_music","cap_ninja_kitty","cap_puppy","cap_puppy_t1","cap_puppy_t2","cap_puppy_t3","cap_puppy_t4","cap_t1","cap_t2","cap_t3","cap_t4","charm_t1","charm_t2","charm_t3","charm_t4","core2_white","icon_book","icon_keys","icon_pile","kbase_nohook","kd_bow_t1","kd_bow_t2","kd_bow_t3","kd_bow_t4","kd_cherry_t1","kd_cherry_t2","kd_cherry_t3","kd_cherry_t4","kd_crown_t1","kd_crown_t2","kd_crown_t3","kd_crown_t4","kd_star_t1","kd_star_t2","kd_star_t3","kd_star_t4","led_aura","led_aura_t1","led_aura_t2","led_aura_t3","led_aura_t4","led_t1","led_t2","led_t3","led_t4","sw_blue","sw_blue_t1","sw_blue_t2","sw_blue_t3","sw_blue_t4","sw_brown","sw_brown_t1","sw_brown_t2","sw_brown_t3","sw_brown_t4","sw_red","sw_red_t1","sw_red_t2","sw_red_t3","sw_red_t4","sw_t1","sw_t2","sw_t3","sw_t4"]/*ENDNEW*/);
 const NAVY = '#1d2a5b';
@@ -63,7 +66,7 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const fillIcons = () => $$('.ico[data-art]').forEach(e => { if (!e.firstChild) e.innerHTML = A(e.dataset.art); });
 
 /* ===== data ===== */
-const KEY = 'keycap.v1', COLS = 6, CELLS = 60, MAXLV = 30;
+const KEY = 'keycap.v1', COLS = 6, CELLS = 60, MAXLV = E.MAXLV;
 const CATN = { cap: 'Caps', base: 'Bases', sw: 'Switches', charm: 'Charms', led: 'LED' };
 const ITEMS = {};
 const def = (id, cat, name, art, o = {}) => { ITEMS[id] = Object.assign({ id, cat, name, art: art || id, drop: true }, o); };
@@ -76,10 +79,9 @@ def('kd_cherry', 'charm', 'Cherry charm'); def('kd_star', 'charm', 'Star charm')
 const SWSND = { sw_red: 'quiet', sw_blue: 'clicky', sw_brown: 'normal' };
 const coreOf = st => st >= 2 ? 2 : 1;
 const poolOf = st => Object.values(ITEMS).filter(x => x.drop && (x.cat !== 'base' || x.core === coreOf(st))).map(x => x.id);
-const BARMAX = [20, 30], LOOP_BAR = 5, LOOP_HP = 1.25, LOOP_DMG = 0.15; /* loops: stage 1 <-> stage 2 forever; each loop +5 bar (cap 50), boss HP x1.25 (damage per tap +15% so ~5-6 taps/s stays winnable) */
-const BOSS = { 1: { hp: 140, time: 30, name: 'Banana', art: 'cap_banana', cap: 'cap_banana' }, 2: { hp: 170, time: 30, name: 'Melon', art: 'cap_melon', cap: 'cap_melon' } };
-const DROP_P = 0.35, GEMS_WIN = 10;
-const TAPB = 0.03, STARB = 0.015;
+/* loops: stage 1 <-> stage 2 forever; each loop +5 bar (cap 50), boss HP x1.25 (damage per tap +15% so ~5-6 taps/s stays winnable). Formulas: economy.ts */
+const BOSS = { 1: { time: 30, name: 'Banana', art: 'cap_banana', cap: 'cap_banana' }, 2: { time: 30, name: 'Melon', art: 'cap_melon', cap: 'cap_melon' } };
+const DROP_P = E.DROP_P;
 
 /* ===== state ===== */
 const defState = () => ({ coins: 0, gems: 0, stage: 1, income: 0, items: 0, auto: 0, bar: 0, fills: 0, board: Array(CELLS).fill(null), queue: [],
@@ -93,25 +95,24 @@ const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return
 function save() { S.seenAt = Date.now(); LS.set(KEY, JSON.stringify(S)); dirty = false; }
 function load() { try { const r = LS.get(KEY); if (!r) return null; const o = JSON.parse(r); return o && typeof o.coins === 'number' ? o : null; } catch (e) { return null; } }
 
+/* ===== tracking (track.ts): totals per visit and per stage, choices in popups ===== */
+const track = new Tracker((n, p) => { if (window.TMLog) window.TMLog(n, p); if (window.__ev) window.__ev.push([n, p]); }, Date.now, LS_ok() ? localStorage : null);
+function LS_ok() { try { return !!localStorage; } catch (e) { return false; } }
+track.bind(() => (S.loop || 0) * 2 + S.stage, () => ({ coin: S.coins, gem: S.gems }));
+function addCoins(v, src) { S.coins = Math.max(0, S.coins + v); track.flow('coin', v, src); dirty = true; }
+function addGems(v, src) { S.gems = Math.max(0, S.gems + v); track.flow('gem', v, src); dirty = true; }
+
 /* ===== derived numbers ===== */
-const barMax = () => Math.min(50, BARMAX[S.stage - 1] + LOOP_BAR * (S.loop || 0));
-const bossHp = st => Math.round(BOSS[st].hp * Math.pow(LOOP_HP, S.loop || 0));
-const incomeBase = L => L <= 1 ? 1 : 1 + 0.5 * (L - 1); /* Lv0/Lv1 = exactly 1 silver coin per bar; +0.5 coin per level after */
-const coinMul = () => (S.x2 ? 2 : 1) * (S.stage >= 2 ? 1.6 : 1);
-const barReward = () => incomeBase(S.income) * coinMul();
+const barMax = () => E.barMax(S), barReward = () => E.barReward(S), tapMul = () => E.tapMul(S);
 const collected = () => S.done.length;
-const tapMul = () => 1 + TAPB * collected() + STARB * S.done.reduce((a, c) => a + Math.max(0, (S.stars[c] || 5) - 5), 0);
 const eqCount = () => S.eq.cap.slice(0, coreOf(S.stage)).filter(Boolean).length + (S.eq.base !== 'white' ? 1 : 0) + ['sw', 'charm', 'led'].filter(k => S.eq[k]).length;
-const bossDmg = () => (1 + 0.02 * eqCount()) * (1 + LOOP_DMG * (S.loop || 0));
-const autoRate = () => S.auto > 0 ? 0.5 + 0.25 * (S.auto - 1) : 0;
-const luckyP = () => Math.min(0.6, 0.05 + 0.015 * S.items);
-const cost = k => k === 'income' ? Math.round(5 * Math.pow(1.25, S.income) * 10) / 10 : k === 'items' ? Math.round(8 * Math.pow(1.22, S.items) * 10) / 10 : S.auto === 0 ? 25 : Math.round(30 * Math.pow(1.22, S.auto) * 10) / 10;
+const bossDmg = () => E.bossDmg(S, eqCount()), autoRate = () => E.autoRate(S), luckyP = () => E.luckyP(S), cost = k => E.cost(S, k);
 function fmt(n) { if (n < 100) return String(+n.toFixed(2)); if (n < 10000) return String(Math.floor(n)); if (n < 1e6) return (n / 1000).toFixed(1) + 'k'; return (n / 1e6).toFixed(2) + 'M'; }
 const itemsOf = cat => Object.values(ITEMS).filter(x => x.cat === cat);
 const ownedAll = () => Object.values(S.coll).flat();
 const owned = id => S.done.includes(id);
 const counts = () => ({ cap: S.coll.cap.length, base: S.coll.base.length, charm: S.coll.charm.length });
-const prepMax = () => 30 * barMax(); /* boss-prepare bar = 30 normal bars of taps */
+const prepMax = () => E.prepMax(S); /* boss-prepare bar = 30 normal bars of taps */
 const gateMet = () => S.done.length - S.stageStart >= (S.gateNeed === undefined ? 2 : S.gateNeed); /* 2 NEW Collection items this stage (fewer if the pool is nearly exhausted, 0 = no gate) */
 function checkGateBoot() { if (!S.prepOn && gateMet()) { S.prepOn = true; S.prepTaps = 0; } }
 function checkGate() { if (!S.prepOn && gateMet() && !B) { S.prepOn = true; S.prepTaps = 0; renderGoal(); const g = $('#goal'); g.classList.remove('bump'); void g.offsetWidth; g.classList.add('bump'); } }
@@ -157,18 +158,18 @@ function nextDlg() {
 }
 /* Android app: a real rewarded ad (AppLovin MAX) instead of the browser's fake ad. No ad or no reward: a lost
    boss fight gets its "You lose" dialog back, so the player is never left without a way on. */
-function nativeAd(msg, done) {
+function nativeAd(place, done) {
   const again = () => { if (B && B.phase === 'lost') loseDlg(); };
   if (!window.TMAds.ready()) { dlg(`<h2>No ad right now</h2><div class="bigart">${A('ad')}</div><p>Try again in a moment.</p>`, [{ t: 'OK', cls: 'gray', cb: again }]); return; }
   adOpen = true;
-  window.TMAds.show(msg).then(ok => { adOpen = false; if (ok) { if (done) done(); } else again(); });
+  window.TMAds.show(place).then(ok => { adOpen = false; if (ok) { track.sra(); if (done) done(); } else again(); });
 }
-function fakeAd(msg, done) {
-  if (window.TMAds) { if (!adOpen) nativeAd(msg, done); return; }
+function fakeAd(place, msg, done) { /* place: the ad placement in reports */
+  if (window.TMAds) { if (!adOpen) nativeAd(place, done); return; }
   if (adOpen) return; adOpen = true; const o = $('#adov'); let n = S.ad3 ? 3 : 5;
   $('#admsg').textContent = msg; o.classList.remove('done'); o.classList.add('show'); $('#adcount').textContent = n + 's';
   const iv = setInterval(() => { n--; if (n <= 0) { clearInterval(iv); $('#adcount').textContent = 'Reward ready'; o.classList.add('done'); } else $('#adcount').textContent = n + 's'; }, 1000);
-  $('#adx').onclick = () => { o.classList.remove('show'); adOpen = false; done && done(); };
+  $('#adx').onclick = () => { o.classList.remove('show'); adOpen = false; track.sra(); done && done(); };
 }
 function iapSheet(name, price, artId, onBuy) {
   $('#iapsheet').innerHTML = `<div style="font-weight:600;font-size:15px">Confirm purchase (DEMO)</div><div class="iaprow"><div class="iapicon">${A(artId)}</div><div><b>${name}</b><br><small style="color:#666">Keycap Merge Test · no real payment</small></div></div><div style="font-size:22px;font-weight:600;margin:14px 0 0">${price}</div><button class="iapbuy" id="iapbuy">Buy (demo)</button><button class="iapcancel" id="iapcancel">Close</button>`;
@@ -253,14 +254,14 @@ function tap(manual) {
   if (S.asm < 2) return;
   if (B) { if (manual) bossTap(); return; }
   if (S.asm === 2) { S.asm = 3; asmSync(); }
-  S.taps++; dirty = true; $('#total').textContent = S.taps; tapTimes.push(performance.now()); if (manual) { const tt = $('#total'); tt.classList.remove('tpop'); void tt.offsetWidth; tt.classList.add('tpop'); }
+  S.taps++; track.tap(manual); dirty = true; $('#total').textContent = S.taps; tapTimes.push(performance.now()); if (manual) { const tt = $('#total'); tt.classList.remove('tpop'); void tt.offsetWidth; tt.classList.add('tpop'); }
   if (manual && prepFull()) { startBoss(); return; }
   S.bar += tapMul(); if (S.prepOn) S.prepTaps = Math.min(prepMax(), S.prepTaps + tapMul());
   while (S.bar >= barMax()) { S.bar -= barMax(); fill(); }
   renderGoal();
 }
 function fill() {
-  S.fills++; if (S.reveal < 2) { if (S.income >= 1) { S.reveal = 2; revT = performance.now(); } applyReveal(); } const r = barReward(); payout(r, center($('#stage'))); renderCoins(); 
+  S.fills++; track.bar(); if (S.reveal < 2) { if (S.income >= 1) { S.reveal = 2; revT = performance.now(); } applyReveal(); } const r = barReward(); payout(r, center($('#stage'))); renderCoins(); 
   const g = $('#goal'); g.classList.remove('flash'); void g.offsetWidth; g.classList.add('flash');
   if (S.items >= 1 && !S.firstAt) S.firstAt = S.fills + 2 + Math.floor(Math.random() * 3); /* rigged first drop 3-5 bars after Keys Lv1 */
   if (!S.firstDrop && S.firstAt && S.fills >= S.firstAt) { S.firstDrop = true; dropItem('led_aura', 1, true); }
@@ -285,7 +286,8 @@ function dropRoll() {
   else dropItem(chainPick(), Math.random() < 0.25 ? 3 : 2);
   floatAt(center($('#stage')), 'LUCKY!');
 }
-function placeItem(v) { const e = []; S.board.forEach((x, i) => { if (!x) e.push(i); }); if (!e.length) return false; const i = e[Math.floor(Math.random() * e.length)]; S.board[i] = v; spawnCells.add(i); markSeen(); if (v.c) S.reached[v.c] = Math.max(S.reached[v.c] || 0, v.t); return true; }
+function placeItem(v) { const e = []; S.board.forEach((x, i) => { if (!x) e.push(i); }); if (!e.length) return false; const i = e[Math.floor(Math.random() * e.length)]; S.board[i] = v; spawnCells.add(i); markSeen(); if (v.c) reach(v.c, v.t); return true; }
+function reach(c, t) { if (t <= (S.reached[c] || 0)) return; S.reached[c] = t; if (t > 1) track.event('merge_new_tier', { item: c, tier: t }); }
 function drain() { while (S.queue.length) { if (!placeItem(S.queue[0])) break; S.queue.shift(); } }
 const hasPair = () => { const m = {}; for (const v of S.board) { if (!v || v.g || v.t >= 7) continue; const k = v.c + v.t; if (m[k]) return true; m[k] = 1; } return false; };
 
@@ -319,7 +321,7 @@ function spawnLoot(k, v, from, cid) {
 }
 function collectLoot(id) {
   const i = S.loot.findIndex(o => o.id === id); if (i < 0) return; const o = S.loot.splice(i, 1)[0], el = document.querySelector(`.pick[data-id="${id}"]`), p = el ? center(el) : center($('#stage')); if (el) el.remove();
-  if (o.k === 'c') { S.coins += o.v; renderCoins(); renderCards(); fly(A(o.cid || 'cs1'), p, center($('.pill.gold')), 450, 30, () => bump($('.pill.gold'))); floatAt(p, '+' + fmt(o.v)); }
+  if (o.k === 'c') { addCoins(o.v, 'bar'); renderCoins(); renderCards(); fly(A(o.cid || 'cs1'), p, center($('.pill.gold')), 450, 30, () => bump($('.pill.gold'))); floatAt(p, '+' + fmt(o.v)); }
   else { const first = !S.seenItem; if (!placeItem(o.v)) S.queue.push(o.v); S.newItems++; if ($('#merge').classList.contains('open')) renderMerge(); fly(A(o.v.g ? 'gift' : tileArt(o.v)), p, center($('#bag')), 600, 40, renderBag); renderBag(); renderCards();
     if (first) dlg(`<h2>First item!</h2><div class="bigart">${A(o.v.g ? 'gift' : tileArt(o.v))}</div><p>Merge matching items to build parts for your key.</p>`, [{ t: 'Close', cls: 'gray' }, { t: 'Open Merge', cb: openMerge }]); }
   dirty = true;
@@ -329,7 +331,7 @@ function renderLoot() { $('#loot').innerHTML = ''; S.loot.forEach(o => { if (o.i
 function sweepAt(x, y) { const el = document.elementFromPoint(x, y), pk = el && el.closest && el.closest('.pick'); if (pk) collectLoot(+pk.dataset.id); }
 
 /* ===== upgrades ===== */
-function buyUp(k) { const c = cost(k); if (S[k] >= MAXLV || S.coins < c) return; S.coins -= c; S[k]++; dirty = true; renderCoins(); renderCards(); renderGoal(); }
+function buyUp(k) { const c = cost(k); if (S[k] >= MAXLV || S.coins < c) return; addCoins(-c, k); S[k]++; track.event('upgrade_buy', { up: k, lv: S[k], price: c }); renderCoins(); renderCards(); renderGoal(); }
 
 /* ===== chains / collection ===== */
 function refill() {
@@ -341,13 +343,13 @@ function refill() {
   }
 }
 function collect(id) {
-  const it = ITEMS[id]; if (!it || owned(id)) return; markSeen(); S.coll[it.cat].push(id); S.done.push(id); S.stars[id] = 5; S.reached[id] = Math.max(S.reached[id] || 0, 5);
+  const it = ITEMS[id]; if (!it || owned(id)) return; markSeen(); S.coll[it.cat].push(id); S.done.push(id); S.stars[id] = 5; reach(id, 5);
   if (id === 'led_aura' && S.phase === 0) { S.phase = 1; S.slots = 1; S.active = ['cap_kitty']; }
   else if (id === 'cap_kitty' && S.phase <= 1) { S.phase = 2; S.slots = 2; S.slot3At = collected() + 2; refill(); }
   else { S.active = S.active.filter(c => c !== id); if (S.phase === 2) { if (S.slots < 3 && S.slot3At !== null && collected() >= S.slot3At) S.slots = 3; refill(); } }
   checkGate(); dirty = true; renderAll();
 }
-const perkTxt = id => `+${Math.round(TAPB * 100)}% tap bonus` + ((S.stars[id] || 5) > 5 ? ` (+${Math.round(STARB * 100 * ((S.stars[id] || 5) - 5))}% for the upgrade)` : '');
+const perkTxt = id => `+${Math.round(E.PERK.item * 100)}% tap bonus` + ((S.stars[id] || 5) > 5 ? ` (+${Math.round(E.PERK.star * 100 * ((S.stars[id] || 5) - 5))}% for the upgrade)` : '');
 const starTxt = n => n >= 6 ? '★'.repeat(n - 5) : '';
 function equip(id, key) {
   if (id === 'white') { S.eq.base = 'white'; dirty = true; renderCore(); renderColl(); renderAll(); return; }
@@ -423,13 +425,13 @@ function mergeInto(i, j) {
   S.board[i] = null;
   const bcell = $(`.cell[data-i="${j}"]`), bp = bcell ? center(bcell) : null;
   if (nt === 5 && !owned(c)) { S.board[j] = null; renderMerge(); if (bp) burst(bp, 10); completeChain(c); }
-  else if ((nt === 6 || nt === 7) && (S.stars[c] || 5) < nt) { S.board[j] = null; S.reached[c] = Math.max(S.reached[c] || 0, nt); renderMerge(); if (bp) burst(bp, 10); upgradePopup(c, nt); } /* first ★6 / ★7 of a chain: popup + Collection, leaves the board like t5 */
-  else { S.board[j] = { c, t: nt }; S.reached[c] = Math.max(S.reached[c] || 0, nt); popCell = j; renderMerge(); if (bp) burst(bp, 10); }
+  else if ((nt === 6 || nt === 7) && (S.stars[c] || 5) < nt) { S.board[j] = null; reach(c, nt); renderMerge(); if (bp) burst(bp, 10); upgradePopup(c, nt); } /* first ★6 / ★7 of a chain: popup + Collection, leaves the board like t5 */
+  else { S.board[j] = { c, t: nt }; reach(c, nt); popCell = j; renderMerge(); if (bp) burst(bp, 10); }
   dirty = true; renderBag(); return true;
 }
 function burst(p, n) { for (let k = 0; k < n; k++) { const el = document.createElement('div'); el.className = 'fly'; el.style.width = el.style.height = '22px'; el.innerHTML = A('sparkle'); document.body.appendChild(el); const a = k / n * 6.283 + Math.random() * .5, d = 40 + Math.random() * 30;
   el.animate([{ transform: `translate(${p.x - 11}px,${p.y - 11}px) scale(.5)`, opacity: 1 }, { transform: `translate(${p.x - 11 + Math.cos(a) * d}px,${p.y - 11 + Math.sin(a) * d}px) scale(1.1)`, opacity: 0 }], { duration: 500, easing: 'ease-out' }).onfinish = () => el.remove(); } }
-function openGift(i) { S.board[i] = null; const first = !S.giftOpened; S.giftOpened = true; const n = first ? 3 + Math.floor(Math.random() * 3) : 2, c0 = S.active.filter(c => !owned(c))[0] || chainPick(); /* first gift: 3-5 items, the first two are a pair */
+function openGift(i) { S.board[i] = null; const first = !S.giftOpened; S.giftOpened = true; track.event('gift_open', { first: +first }); const n = first ? 3 + Math.floor(Math.random() * 3) : 2, c0 = S.active.filter(c => !owned(c))[0] || chainPick(); /* first gift: 3-5 items, the first two are a pair */
   for (let k = 0; k < n; k++) { const c = first && k < 2 ? c0 : chainPick(); if (c) { const v = { c, t: first ? 1 : Math.random() < 0.3 ? 2 : 1 }; if (!placeItem(v)) S.queue.push(v); } } renderMerge(); renderBag(); }
 function boardDown(e) {
   const cell = e.target.closest('.cell'); if (!cell) return; const i = +cell.dataset.i, v = S.board[i]; if (!v) return;
@@ -495,7 +497,7 @@ function openColl() { if (!owned('cap_kitty')) return; closeMerge(); renderColl(
 function closeColl() { $('#coll').classList.remove('open'); }
 
 /* ===== shop ===== */
-const FD_CD = 4 * 3600 * 1000; /* free diamond: once every 4 hours, timestamp saved in S.fdNext */
+const FD_CD = CFG.gems.freeEveryHours * 3600 * 1000; /* free diamond: timestamp of the next one saved in S.fdNext */
 const fmtCd = ms => { const t = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = t % 60; return h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); };
 function renderShop() {
   const left = S.fdNext - Date.now();
@@ -503,7 +505,7 @@ function renderShop() {
     : '<div class="sbox"><div class="stag">Free +1 ' + A('gem') + '</div><div class="srow"><span class="big">' + A('gem') + '<b>+1</b></span><div class="sdesc">Watch an ad<small>Once every 4 hours</small>' + (left > 0 ? '<button class="buy off" data-cd>' + fmtCd(left) + '</button>' : '<button class="buy" data-fd>' + A('ad') + ' Free</button>') + '</div></div></div>';
 }
 function shopClick(e) {
-  if (e.target.closest('[data-fd]') && S.fdNext - Date.now() <= 0) { $('#shop').classList.remove('open'); fakeAd('Free diamond in', () => { S.gems++; S.fdNext = Date.now() + FD_CD; renderCoins(); save(); renderShop(); $('#shop').classList.add('open'); bump($('#gempill')); }); }
+  if (e.target.closest('[data-fd]') && S.fdNext - Date.now() <= 0) { $('#shop').classList.remove('open'); fakeAd('free_gem', 'Free diamond in', () => { addGems(CFG.gems.freeAd, 'free_ad'); S.fdNext = Date.now() + FD_CD; renderCoins(); save(); renderShop(); $('#shop').classList.add('open'); bump($('#gempill')); }); }
 }
 
 /* ===== mega ad ===== */
@@ -515,7 +517,7 @@ function spawnAd() { /* old game: the Mega button flies across in 8 s */
   adAnim.onfinish = () => { ad.style.display = 'none'; adAnim = null; scheduleAd(); };
 }
 function startMega() { megaEnd = performance.now() + 10000; ['#stage', '#goal', '#app'].forEach(q => $(q).classList.add('mega')); renderGoal(); }
-function watchMega() { if (!adAnim) return; adAnim.onfinish = null; adAnim.cancel(); adAnim = null; $('#ad').style.display = 'none'; fakeAd('MEGA tap in', () => { startMega(); scheduleAd(); }); }
+function watchMega() { if (!adAnim) return; adAnim.onfinish = null; adAnim.cancel(); adAnim = null; $('#ad').style.display = 'none'; fakeAd('mega', 'MEGA tap in', () => { startMega(); scheduleAd(); }); }
 let showerT = 0;
 function shower() { if (document.querySelectorAll('.fly').length > 30) return; const W = $('#app').getBoundingClientRect(), x = W.left + 20 + Math.random() * (W.width - 40), el = document.createElement('div');
   el.className = 'fly'; el.style.fontSize = (18 + Math.random() * 14) + 'px'; el.innerHTML = '<span class="em">' + ['⭐', '💖', '✨', '🌟', '💛'][Math.floor(Math.random() * 5)] + '</span>'; document.body.appendChild(el);
@@ -523,8 +525,8 @@ function shower() { if (document.querySelectorAll('.fly').length > 30) return; c
 
 /* ===== boss ===== */
 function startBoss() {
-  collectAll(); closeMerge(); closeColl(); $('#shop').classList.remove('open'); const cfg = BOSS[S.stage], hp = bossHp(S.stage);
-  B = { st: S.stage, hp, max: hp, time: cfg.time, phase: 'ready', taps: 0, t: [] };
+  collectAll(); closeMerge(); closeColl(); $('#shop').classList.remove('open'); const cfg = BOSS[S.stage], hp = E.bossHp(S);
+  B = { st: S.stage, hp, max: hp, time: cfg.time, phase: 'ready', taps: 0, t: [] }; track.bossTry();
   $('#bimg').innerHTML = `<div class="core c1"><div class="cb">${A('kbase_nohook', 'cb')}</div><div class="ck">${A(cfg.cap)}</div></div>`; $('#bname').textContent = cfg.name; $('#bsay').textContent = 'TAP FAST!'; $('#boss').classList.add('show'); renderCore(true); renderBoss();
 }
 function renderBoss() {
@@ -542,28 +544,29 @@ function shoot(d, nonum) { /* one orb per tap from our key up to the boss; blink
 function leaveBoss() { if (!B) return; B = null; $('#boss').classList.remove('show'); renderCore(true); renderGoal(); }
 function bossTap() {
   if (!B) return; if (B.phase === 'ready') { B.phase = 'fight'; $('#bsay').textContent = ''; }
-  if (B.phase !== 'fight') return; B.taps++; B.t.push(performance.now()); tapTimes.push(performance.now()); const d = bossDmg(); B.hp = Math.max(0, B.hp - d);
+  if (B.phase !== 'fight') return; B.taps++; track.tap(true); B.t.push(performance.now()); tapTimes.push(performance.now()); const d = bossDmg(); B.hp = Math.max(0, B.hp - d);
   S.taps++; dirty = true; $('#total').textContent = S.taps; $('#btotal').textContent = S.taps; shoot(d);
   renderBoss(); if (B.hp <= 0) bossWin();
 }
 function bossWin() {
-  B.phase = 'won'; const cfg = BOSS[B.st], capId = cfg.cap, st = B.st, was = owned(capId); S.gems += GEMS_WIN; S.bossWins++;
+  B.phase = 'won'; const cfg = BOSS[B.st], capId = cfg.cap, st = B.st, was = owned(capId), GEMS_WIN = CFG.gems.bossWin; addGems(GEMS_WIN, 'boss'); S.bossWins++;
+  track.stageEnd({ stage: st, loop: S.loop || 0, income: S.income, keys: S.items, auto: S.auto, items: S.done.length, win: S.bossWins });
   let line;
   if (!was) { collect(capId); line = `<p><b>${ITEMS[capId].name}</b> added to your Collection</p>`; }
-  else if ((S.stars[capId] || 5) < 7) { const n = (S.stars[capId] || 5) + 1; S.stars[capId] = n; S.reached[capId] = Math.max(S.reached[capId] || 0, n); line = `<div class="stars">${'★'.repeat(n - 4)}</div><p><b>${ITEMS[capId].name}</b> upgraded to ★${n}</p>`; }
-  else { S.gems += 20; line = '<p>Fully upgraded: +20 diamonds</p>'; }
+  else if ((S.stars[capId] || 5) < 7) { const n = (S.stars[capId] || 5) + 1; S.stars[capId] = n; reach(capId, n); line = `<div class="stars">${'★'.repeat(n - 4)}</div><p><b>${ITEMS[capId].name}</b> upgraded to ★${n}</p>`; }
+  else { addGems(20, 'boss'); line = '<p>Fully upgraded: +20 diamonds</p>'; }
   renderCoins(); renderAll(); save();
   dlg(`<h2>Boss defeated!</h2><div class="bigart">${A(ITEMS[capId].art)}</div>${line}<p>+${GEMS_WIN} diamonds · ${st >= 2 ? 'Back to the 1-key core' : '2-key core unlocked'}</p><p class="devnote">Coins and upgrades reset. Diamonds, Collection and board items stay.</p>`, [{ t: 'Next stage', cb: () => { nextStage(); } }]);
 }
 function askQuit(back) { /* confirm first; the fight timer is paused while any dialog is open */
   dlg("<h2>Are you sure?</h2><p>You'll have to tap a while to reach the boss again.</p>", [{ t: 'Quit', cls: 'gray', cb: () => { S.prepTaps = 0; leaveBoss(); renderGoal(); save(); } }, { t: back ? 'Back' : 'Keep fighting', cb: back || (() => {}) }]);
 }
-function loseDlg() { dlg(`<h2>You lose</h2><p>Watch an ad to retry for free.</p>`, [{ t: 'Quit', cls: 'gray', cb: () => askQuit(loseDlg) }, { t: 'Watch ad', cb: () => fakeAd('Free retry in', () => { bossRetry(); }) }]); }
+function loseDlg() { dlg(`<h2>You lose</h2><p>Watch an ad to retry for free.</p>`, [{ t: 'Quit', cls: 'gray', cb: () => askQuit(loseDlg) }, { t: 'Watch ad', cb: () => fakeAd('boss_retry', 'Free retry in', () => { bossRetry(); }) }]); }
 function bossLose() { B.phase = 'lost'; $('#bsay').textContent = 'TIME UP!'; loseDlg(); }
-function bossRetry() { if (!B) return; const cfg = BOSS[B.st]; B.hp = B.max; B.time = cfg.time; B.phase = 'ready'; B.taps = 0; B.t = []; $('#bsay').textContent = 'TAP FAST!'; renderBoss(); }
+function bossRetry() { if (!B) return; const cfg = BOSS[B.st]; B.hp = B.max; B.time = cfg.time; B.phase = 'ready'; track.bossTry(); B.taps = 0; B.t = []; $('#bsay').textContent = 'TAP FAST!'; renderBoss(); }
 function nextStage() {
   B = null; $('#boss').classList.remove('show'); if (S.stage >= 2) { S.stage = 1; S.loop = (S.loop || 0) + 1; } else S.stage = 2;
-  S.coins = 0; S.income = S.items = S.auto = 0; S.bar = 0; S.fills = 0; S.stageStart = S.done.length; S.prepOn = false; S.prepTaps = 0;
+  addCoins(-S.coins, 'stage_reset'); S.income = S.items = S.auto = 0; S.bar = 0; S.fills = 0; S.stageStart = S.done.length; S.prepOn = false; S.prepTaps = 0;
   S.gateNeed = Math.min(2, poolOf(S.stage).filter(id => !owned(id)).length); S.slots = 4; if (S.eq.base !== 'white' && ITEMS[S.eq.base].core !== coreOf(S.stage)) S.eq.base = 'white';
   refill(); coreSig = ''; renderAll(); renderCore(true); checkGate(); save();
   dlg(S.stage >= 2 ? `<h2>Stage 2</h2><div class="bigart">${A('core2_white')}</div><p>New core: <b>2 keys</b></p><p class="devnote">Tap a key to press it. Use a cap on Key 1 or Key 2 from the Collection.</p>` : `<h2>Loop ${S.loop + 1}</h2><div class="bigart">${A('kbase_nohook')}</div><p>Back to the <b>1-key</b> core</p><p class="devnote">Bars and bosses get a little tougher each loop.</p>`, [{ t: 'Go!' }]);
@@ -888,7 +891,7 @@ function frame(t) {
 function welcomeBack() {
   const away = (Date.now() - (S.seenAt || Date.now())) / 1000; if (away < 60) return;
   const taps = Math.min(away, 8 * 3600) * Math.max(0.1, autoRate()) * tapMul() * 0.5, bars = taps / barMax(), coins = bars * barReward(); if (coins < 0.01) return;
-  dlg(`<h2>Welcome back!</h2><div class="bigart">${A('coin')}</div><p>Away ${Math.round(away / 60)} min · +<b>${fmt(coins)}</b> coins</p>`, [{ t: 'Claim', cls: 'gray', cb: () => { S.coins += coins; renderCoins(); renderCards(); save(); } }].concat(S.seenItem ? [{ t: 'x2 (ad)', cls: 'blue', cb: () => fakeAd('Double reward in', () => { S.coins += coins * 2; renderCoins(); renderCards(); save(); }) }] : [])); S.seenAt = Date.now();
+  dlg(`<h2>Welcome back!</h2><div class="bigart">${A('coin')}</div><p>Away ${Math.round(away / 60)} min · +<b>${fmt(coins)}</b> coins</p>`, [{ t: 'Claim', cls: 'gray', cb: () => { addCoins(coins, 'offline'); renderCoins(); renderCards(); save(); } }].concat(S.seenItem ? [{ t: 'x2 (ad)', cls: 'blue', cb: () => fakeAd('offline_x2', 'Double reward in', () => { addCoins(coins * 2, 'offline'); renderCoins(); renderCards(); save(); }) }] : [])); S.seenAt = Date.now();
 }
 
 /* ===== boot ===== */
@@ -912,7 +915,8 @@ function boot() {
   addEventListener('pointermove', e => { if (sweeping) sweepAt(e.clientX, e.clientY); }); addEventListener('pointerup', () => { sweeping = false; }); addEventListener('pointercancel', () => { sweeping = false; });
   addEventListener('keydown', e => { if (e.code !== 'Space' || e.repeat) return; if (e.target && /INPUT|BUTTON/.test(e.target.tagName)) e.target.blur(); e.preventDefault(); if (dlgOpen || adOpen || $('#merge').classList.contains('open') || $('#coll').classList.contains('open') || $('#shop').classList.contains('open')) return; clearInterval(spaceTimer); const st = B ? $('#bstage') : $('#stage'); const go = () => { if (swapLock) return; click(false); pressFx(st); tap(true); }; go(); spaceSince = performance.now(); spaceTimer = setInterval(go, 83); });
   addEventListener('keyup', e => { if (e.code === 'Space') { clearInterval(spaceTimer); spaceSince = 0; } }); addEventListener('blur', () => { clearInterval(spaceTimer); spaceSince = 0; holdOn = false; holdSince = 0; });
-  addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else welcomeBack(); });
+  addEventListener('pagehide', () => { save(); track.hide(); }); addEventListener('pageshow', () => track.show());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); track.hide(); } else { track.show(); welcomeBack(); } }); /* not fired for a full-screen ad: main.ts */
   if (!Array.isArray(S.loot)) S.loot = []; refill(); renderAll(); renderCore(true); renderLoot(); if (S.seenItem) scheduleAd(); else nextAd = Infinity; if (S.ftueDone && S.asm < 2) asmStart();
   window.__kc = { startIntro, artSrc: id => { const d = document.createElement('div'); d.innerHTML = A(id); return d.firstChild.getAttribute('src'); }, capScale, coreStack2HTML: (b, c1, c2) => `<div class="core c2"><div class="cb">${A(b, 'cb')}</div><div class="ck k0">${capImg(c1)}</div><div class="ck k1">${capImg(c2)}</div></div>`, coreStackHTML: (b, c) => `<div class="core c1"><div class="cb">${A(b, 'cb')}</div><div class="ck">${capImg(c)}</div></div>`, tileImg: (c, t) => A(tileArt({ c, t })), chains: () => Object.keys(ITEMS).filter(k => ITEMS[k].drop), renderCore, renderAll, renderGoal, swapEquip, prepMax, prepFull, spawnAd, startMega, syncUnl, renderCards, collectAll, dropOn, tapCell, renderMerge, get S() { return S; }, get B() { return B; }, tap, collect, completeChain, openMerge, startBoss, skipToBoss, finishChains, NEWART, fill };
   if (!S.ftueDone || !S.introSeen) startIntro(); else welcomeBack(); /* story intro plays once per device, existing saves too */

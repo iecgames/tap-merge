@@ -3,7 +3,8 @@
 // game's "away" timer out of ad breaks.
 import { App } from "@capacitor/app";
 import { AdPolicy } from "./platform/ads.ts";
-import { Native, NativeAds, isNative, pageReady } from "./platform/native.ts";
+import { keepRemote } from "./game/config.ts";
+import { Native, NativeAds, isNative, onNative, pageReady, type EventParams } from "./platform/native.ts";
 import "./game/frame.css";
 import "./game/game.css";
 import "./platform.css";
@@ -12,6 +13,8 @@ declare global {
   interface Window {
     /** Read by the game's fakeAd(): present only in the Android app. */
     TMAds?: { ready(): boolean; show(placement: string): Promise<boolean> };
+    /** Where the game's own events go (src/game/track.ts). */
+    TMLog?: (name: string, params: EventParams) => void;
   }
 }
 
@@ -58,6 +61,10 @@ if (isNative) {
     ready: () => { const r = ads.ready(); if (!r) policy.rewardNotReady(); return r; },
     show: (placement) => ads.show(placement).then((ok) => { policy.rewardShown(placement, ok); return ok; }),
   };
+  window.TMLog = (name, params) => { void Native.logEvent({ name, params, game: true }).catch(() => {}); };
+  // Tunable numbers of the game (src/game/config.ts): a fetched value is used from the next launch on.
+  const readConfig = () => { Native.getRemoteString({ key: "MTK_Game_Parameters" }).then(({ value }) => keepRemote(value), () => {}); };
+  void onNative("remoteConfig", readConfig).then(readConfig);
   // Interstitial at the end of a level: the button of the game's "Boss defeated!" dialog (Sand Jam: Win > Next).
   // Capture phase: read the dialog's title before the game's own handler replaces it.
   document.addEventListener("click", (e) => {

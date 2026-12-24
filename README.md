@@ -10,6 +10,10 @@ Earlier versions (native Kotlin + Compose, a Preact port of it, the older "Tap &
 - `src/game/game.js` + `game.css`, the markup in `index.html`, `public/assets/**`: the game.
 - `src/main.ts`: the app shell. Sets up real rewarded ads (`window.TMAds`), the Android back button, keeps ad breaks out
   of the game's "away" timer, then loads the game. `src/platform.css`: local font, safe areas, touch.
+- `src/game/config.ts`: every number to tune; Remote Config key `MTK_Game_Parameters` (JSON, same names, only the fields
+  to change) overrides them from the next launch on. `src/game/economy.ts`: the game's formulas.
+- `src/game/track.ts`: what a player does in a visit, for balancing ads and purchases. Events (Firebase only) and their
+  fields are listed at its top; coins, taps and bars are sent as totals per visit and per stage, never one by one.
 - `src/platform/native.ts` + `android/.../NativePlugin.java`: rewarded ads through AppLovin MAX.
 - `Tools/art/`: scripts and painted sources (`src/`) of the key pictures.
 - `test/`: every picture and sound the game names is there; the ad rules.

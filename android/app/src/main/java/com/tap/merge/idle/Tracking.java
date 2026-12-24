@@ -124,6 +124,15 @@ final class Tracking {
         }
     }
 
+    /** Events of the game's economy (src/game/track.ts): Firebase only, without value and currency, so revenue reports stay clean. */
+    static void game(String name, Bundle params) {
+        params.putLong("Dx", dx);
+        params.putLong("Dy", dy);
+        params.putString("remote_ab_name", abName());
+        Log.d(TAG, name + " " + params);
+        if (firebase != null) firebase.logEvent(name, params);
+    }
+
     /**
      * ApplovinModule.TrackAdRevenue: rev_banner_ad / rev_full_ad / rev_reward_ad, rev_all_ad and ad_impression,
      * then Adjust ad revenue ("applovin_max_sdk"). The revenue is added to cumulative_revenue first (ServiceData).
