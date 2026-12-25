@@ -138,6 +138,11 @@ export function lintDocs(root, cfg = loadConfig(root)) {
       if (err) errors.push({ file: rel, message: `invalid code glob "${g}": ${err}` });
     }
 
+    for (const g of asList(data.source_code)) {
+      const err = globError(g);
+      if (err) warnings.push({ file: rel, message: `invalid source_code glob "${g}": ${err}` });
+    }
+
     if (status === "obsolete" && !data.superseded_by) {
       warnings.push({ file: rel, message: 'status is "obsolete" without superseded_by' });
     }

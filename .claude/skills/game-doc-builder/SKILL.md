@@ -21,6 +21,7 @@ Người dùng mục tiêu: Game Designer / Product Owner game mobile F2P (và t
 - **Kết quả AB** ghi theo `%` so với default.
 - Đọc thêm:
   - `references/doc-style.md` — quy tắc trình bày bảng, quy tắc viết, format thông số.
+  - `references/gdd-from-code.md` — viết GDD từ code có sẵn, mọi ngôn ngữ (Unity, TypeScript, Java…), và cách xử lý khi code đổi.
   - `references/version-control-layout.md` — nhóm & thư mục chuẩn (`0-overview` / `1-main-gameplay` / `2-meta` / `3-monet`: economy, iaa, iap / `4-others`), item folder, bảng Version Control theo nhóm, tag phiên bản & so sánh, Backlog ICE, kiểm tra lệch.
 
 ## Cấu trúc file (trong worktree `docs/` trên nhánh `docs`)
@@ -62,6 +63,8 @@ Docs are a separate branch: `docs/` is its own git worktree, on the `docs` branc
    - `.doc-keeper/doc-keeper.bat sync --commit "docs: <mô tả>" --push`
 
 ### B. Tạo doc tính năng mới
+Game có code nhưng chưa có doc: làm theo `references/gdd-from-code.md`.
+
 1. Kiểm kê đủ tính năng trong project theo danh mục chuẩn trong `references/version-control-layout.md` (ghi rõ cả hạng mục "Chưa có trong project").
 2. Tạo file từ template trong thư mục nhóm: `.doc-keeper/doc-keeper.bat new feature <slug> --group <group>[/<sub>][/<item>] --title "<GAME> - <Tính năng>"` (vd `--group 1-main-gameplay`, `--group monet/iaa`; thêm doc vào thư mục item: `--group 1-main-gameplay/race-cards`, item còn là 1 file thì chạy `feature-folder race-cards` trước)
 3. Điền đầy đủ:

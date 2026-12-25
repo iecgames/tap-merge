@@ -35,9 +35,11 @@ import { attachDocsWorktree, commitDocsChanges, listDocsWorktrees, pruneDocsWork
 
 const HELP = `doc-keeper: keeps docs/*.md in step with the code.
   node .doc-keeper/cli.mjs status [--json] [--ref <rev>]  every doc's state (current, stale, obsolete, no code), uncovered units and
-                                                    the docs without summary or terms
+                                                    the docs without summary or terms; warns about docs whose source_code
+                                                    moved, was never checked or matches no file
                                                     (--json --ref: also count the docs of <rev>, e.g. origin/doc-keeper/bootstrap, as covering)
   node .doc-keeper/cli.mjs confirm <doc>            mark a doc current (records the hash of the code it covers)
+                                                    (a doc with source_code that is not code-bound: only source_checked)
   node .doc-keeper/cli.mjs obsolete <doc> --by <doc> mark a doc obsolete, superseded by another
   node .doc-keeper/cli.mjs index                    regenerate docs/INDEX.md, docs/ARCHITECTURE.md and docs/assets/ in this checkout (local; commits nothing)
   node .doc-keeper/cli.mjs refresh                  regenerate those from origin's default branch and push doc-keeper/refresh (opens a PR; no agent)
@@ -248,6 +250,10 @@ function status(root, cfg, args) {
   for (const d of st.docs) say(`${d.state.padEnd(9)} ${d.path}  (${d.matched.length} files)${d.state === "obsolete" && d.supersededBy ? ` -> ${d.supersededBy}` : ""}`);
   say(`uncovered units: ${uncovered.length ? uncovered.map((u) => u.glob).join(", ") : "none"}`);
   say(`docs without summary or terms: ${missingSummary}`);
+  for (const [state, label] of [["moved", "code moved since the last check (read the doc again)"], ["unchecked", "source code never checked"], ["no match", "source_code matches no file"]]) {
+    const paths = st.docs.filter((d) => d.sourceState === state).map((d) => d.path);
+    if (paths.length) say(`${label}: ${paths.join(", ")}`);
+  }
   const upkeep = upkeepSummary(root);
   if (upkeep) say(upkeep);
   if (units.skippedFolders.length) say(`skipped ${units.skippedFolders.length} folders whose names are not valid globs: ${units.skippedFolders.join(", ")}`);
@@ -443,7 +449,7 @@ async function main(argv) {
       case "confirm": {
         if (!args[0]) throw new DocError("usage: confirm <doc>");
         const r = confirmDoc(root, cfg, args[0]);
-        say(`doc-keeper: ${r.path} confirmed (${r.files} files)`);
+        say(r.source ? `doc-keeper: ${r.path}: source code checked (${r.files} files), status unchanged` : `doc-keeper: ${r.path} confirmed (${r.files} files)`);
         return 0;
       }
       case "obsolete": {

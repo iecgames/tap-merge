@@ -122,6 +122,7 @@ export const isCodeBoundDoc = (doc) => doc.type === "code" || (!doc.type && (doc
 function docOf(rel, text) {
   const { data, hasFrontMatter } = parse(text);
   if (!hasFrontMatter) return null;
+  const sourceCode = asList(data.source_code);
   return {
     path: rel,
     title: data.title ? String(data.title) : path.basename(rel, ".md"),
@@ -135,6 +136,7 @@ function docOf(rel, text) {
     supersededBy: data.superseded_by ? String(data.superseded_by) : null,
     summary: Array.isArray(data.summary) ? data.summary.join(", ") : data.summary ? String(data.summary) : null,
     terms: asList(data.terms),
+    ...(sourceCode.length && { sourceCode, sourceChecked: data.source_checked ? String(data.source_checked) : null }),
   };
 }
 
@@ -182,16 +184,29 @@ export function listDocsAt(root, cfg, rev, { rooted = false } = {}) {
 export function computeStatus(root, cfg, { tracked = listTracked(root), docs = listDocs(root, cfg) } = {}) {
   const files = [...tracked.keys()];
   const need = new Set();
+  const sources = new Map();
   for (const doc of docs) {
     doc.matched = isCodeBoundDoc(doc) ? files.filter(matcher(doc.code)) : [];
     for (const p of doc.matched) need.add(p);
+    if (!doc.sourceCode || isCodeBoundDoc(doc) || doc.declared === "obsolete") continue;
+    const matched = doc.sourceCode.some(globError) ? [] : files.filter(matcher(doc.sourceCode));
+    sources.set(doc, matched);
+    for (const p of matched) need.add(p);
   }
   const digests = fileDigests(root, [...need], tracked);
   for (const doc of docs) {
     doc.hash = isCodeBoundDoc(doc) ? codeHash(doc.matched, digests) : null;
     doc.state = docState(doc);
   }
+  for (const [doc, matched] of sources) doc.sourceState = sourceState(doc, matched, digests);
   return { docs, files, tracked };
+}
+
+/** The warning-only state of a doc's source_code: "no match", "unchecked", "current" or "moved". */
+function sourceState(doc, matched, digests) {
+  if (!matched.length) return "no match";
+  if (!doc.sourceChecked) return "unchecked";
+  return codeHash(matched, digests) === doc.sourceChecked ? "current" : "moved";
 }
 
 /** A doc's state: non-code docs keep their declared status; code-bound docs are "obsolete", "no code", "current" or "stale". */
@@ -219,11 +234,37 @@ function readDoc(root, cfg, doc) {
   return { rel, text, ...parse(text) };
 }
 
+/** The text with its `source_checked` front matter line set; every other byte is kept. */
+function stampSource(text, hash) {
+  const lines = text.split("\n");
+  const close = lines.findIndex((l, i) => i > 0 && /^---[ \t]*\r?$/.test(l));
+  const at = lines.findLastIndex((l, i) => i < close && /^source_checked\s*:/.test(l));
+  const line = `source_checked: ${hash}${lines[0].endsWith("\r") ? "\r" : ""}`;
+  lines.splice(at < 0 ? close : at, at < 0 ? 0 : 1, line);
+  return lines.join("\n");
+}
+
+/** Confirm for a doc that is not code-bound: stamps `source_checked` only (status, code and checked stay). */
+function confirmSource(root, rel, text, globs) {
+  for (const g of globs) {
+    const err = globError(g);
+    if (err) throw new DocError(`${rel}: source_code ${err}`);
+  }
+  const tracked = listTracked(root);
+  const matched = [...tracked.keys()].filter(matcher(globs));
+  if (!matched.length) throw new DocError(`${rel}: the source_code globs match no tracked file`);
+  const hash = codeHash(matched, fileDigests(root, matched, tracked));
+  fs.writeFileSync(path.join(root, rel), stampSource(text, hash));
+  return { path: rel, files: matched.length, hash, source: true };
+}
+
 /** Marks a doc current: checks its globs and writes `checked` = the hash of the code they match now. */
 export function confirmDoc(root, cfg, doc) {
   const { rel, text, data, hasFrontMatter } = readDoc(root, cfg, doc);
   if (!hasFrontMatter) throw new DocError(`${rel} has no front matter (title, code)`);
   const code = asList(data.code);
+  const source = asList(data.source_code);
+  if (source.length && !isCodeBoundDoc({ type: data.type ? String(data.type).trim() : null, code })) return confirmSource(root, rel, text, source);
   if (!code.length) throw new DocError(`${rel}: front matter "code" lists no globs`);
   for (const g of code) {
     const err = globError(g);
